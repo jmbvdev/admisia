@@ -97,9 +97,9 @@ function App() {
   const [session, setSession] = useState(() => restore(language))
   const [unsynced, setUnsynced] = useState(false)
   const [inputs, setInputs] = useState<
-    Partial<Record<Kind, { file?: File; note: string }>>
+    Partial<Record<Kind, { file?: File; note: string; transcript?: string }>>
   >({})
-  function setInput(value: { file?: File; note: string }) {
+  function setInput(value: { file?: File; note: string; transcript?: string }) {
     setInputs((prev) => ({ ...prev, [kind]: value }))
   }
   const [locked, setLocked] = useState(false)
@@ -275,7 +275,7 @@ function App() {
           />
           <div className="engine" data-ready={ready}>
             <Cpu />
-            {ready ? t('IA disponible') : t('Solo demo')}
+            {ready ? t('IA disponible') : t('En el navegador')}
           </div>
         </div>
       </header>
