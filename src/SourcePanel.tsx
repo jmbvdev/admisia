@@ -1,3 +1,4 @@
+import { useLanguage } from './useLanguage'
 import { peaks } from './wave'
 import { useRef, useState, useEffect } from 'react'
 import {
@@ -15,6 +16,7 @@ import type { Entry } from './Capture'
 const icons = { audio: AudioLines, slip: ScanLine, note: StickyNote }
 const clock = (s: number) => '0:' + String(Math.floor(s)).padStart(2, '0')
 function Player() {
+  const { t } = useLanguage()
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
@@ -30,7 +32,7 @@ function Player() {
       />
       <button
         className="play"
-        aria-label={playing ? 'Pausar' : 'Reproducir'}
+        aria-label={playing ? t('Pausar') : t('Reproducir')}
         onClick={() =>
           playing ? audio.current?.pause() : audio.current?.play()
         }
@@ -49,7 +51,7 @@ function Player() {
             />
           ))}
           <input
-            aria-label="Posición del audio"
+            aria-label={t('Posición del audio')}
             type="range"
             min="0"
             max="38.745"
@@ -67,7 +69,7 @@ function Player() {
         </div>
       </div>
       <button
-        aria-label="Velocidad de reproducción"
+        aria-label={t('Velocidad de reproducción')}
         onClick={() => {
           const rate = speed === 2 ? 1 : speed + 0.5
           audio.current!.playbackRate = rate
@@ -93,6 +95,7 @@ export function SourcePanel({
   highlight: string
   locked: boolean
 }) {
+  const { t } = useLanguage()
   const { kind } = entry
   const marker = useRef<HTMLElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -113,15 +116,15 @@ export function SourcePanel({
   const start = highlight ? text.indexOf(highlight) : -1
   const title =
     kind === 'audio'
-      ? 'Transcripción'
+      ? t('Transcripción')
       : kind === 'note'
-        ? 'Nota original'
-        : 'Papeleta de cita'
+        ? t('Nota original')
+        : t('Papeleta de cita')
   return (
     <aside className="card">
       <h2>
         <FileText />
-        Fuente de entrada
+        {t('Fuente de entrada')}
       </h2>
       <div className="tabs">
         {kinds.map((k) => {
@@ -130,13 +133,13 @@ export function SourcePanel({
             <button
               key={k}
               disabled={locked}
-              title={samples[k].action}
-              aria-label={samples[k].action}
+              title={t(samples[k].action)}
+              aria-label={t(samples[k].action)}
               aria-pressed={kind === k}
               onClick={() => choose(k)}
             >
               <Icon />
-              {samples[k].label}
+              {t(samples[k].label)}
             </button>
           )
         })}
@@ -151,7 +154,7 @@ export function SourcePanel({
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? 'Ocultar' : 'Ver'} {title.toLowerCase()}
+        {expanded ? t('Ocultar') : t('Ver')} {title.toLowerCase()}
       </button>
       <div className={'sourceText ' + (expanded ? 'expanded' : '')}>
         {kind === 'slip' && mode === 'Demo' && (

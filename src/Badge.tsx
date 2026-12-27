@@ -1,3 +1,4 @@
+import { useLanguage } from './useLanguage'
 import { Clock3, CheckCircle2 } from 'lucide-react'
 import { complete, type Patient } from './domain'
 export function Badge({
@@ -7,15 +8,16 @@ export function Badge({
   row: Patient
   saved?: boolean
 }) {
+  const { t } = useLanguage()
   return complete(row) ? (
     <span className="badge">
       <CheckCircle2 />
-      {saved ? 'Completo' : 'Listo'}
+      {saved ? t('Completo') : t('Listo')}
     </span>
   ) : (
     <span className="badge amber">
       <Clock3 />
-      Pendiente
+      {t('Pendiente')}
     </span>
   )
 }

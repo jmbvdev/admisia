@@ -1,6 +1,8 @@
 # admisia.ai
 
-Spanish-language administrative review demo built with React, TypeScript, Vite, Zod and the Gradio JS client. Use fictional data only. This portfolio prototype has no authentication, encryption or clinical workflow.
+Bilingual administrative review demo built with React, TypeScript, Vite, Zod and the Gradio JS client. Use fictional data only. This portfolio prototype has no authentication, encryption or clinical workflow.
+
+The interface defaults to Spanish. Switch between ES and EN without leaving the current view. The browser remembers the preference locally. Dates, CSV headers and review statuses follow the interface language. Source material and patient data stay in their original language. The sample sources and local speech pipeline are designed for Spanish.
 
 ## Run locally
 

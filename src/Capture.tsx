@@ -1,3 +1,4 @@
+import { useLanguage } from './useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Upload, LoaderCircle, X } from 'lucide-react'
 import { Microphone } from './Microphone'
@@ -17,6 +18,7 @@ export type Entry = {
   canReplace: () => Promise<boolean>
 }
 function Preview({ file, kind }: { file: File; kind: Kind }) {
+  const { t } = useLanguage()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const media = ref.current?.querySelector('audio,img')
@@ -27,9 +29,9 @@ function Preview({ file, kind }: { file: File; kind: Kind }) {
   return (
     <div ref={ref} className="preview">
       {kind === 'audio' ? (
-        <audio aria-label="Escuchar dictado" controls />
+        <audio aria-label={t('Escuchar dictado')} controls />
       ) : (
-        <img src={undefined} alt="Papeleta seleccionada" />
+        <img src={undefined} alt={t('Papeleta seleccionada')} />
       )}
     </div>
   )
@@ -42,6 +44,7 @@ const steps: Record<string, string> = {
   done: 'Listo para revisar',
 }
 function Progress({ stage, cancel }: { stage: string; cancel: () => void }) {
+  const { t } = useLanguage()
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
@@ -51,13 +54,13 @@ function Progress({ stage, cancel }: { stage: string; cancel: () => void }) {
     <div className="progress">
       <div role="status">
         <LoaderCircle />
-        {steps[stage]}…
+        {t(steps[stage])}…
       </div>
       <div className="between">
         <span>{seconds} s</span>
         <button type="button" onClick={cancel}>
           <X />
-          Cancelar
+          {t('Cancelar')}
         </button>
       </div>
     </div>
@@ -72,6 +75,7 @@ export function Capture({
   input,
   setInput,
 }: Entry) {
+  const { t } = useLanguage()
   const request = useRef<AbortController | null>(null)
   const file = input?.file
   const note = input?.note ?? ''
@@ -164,13 +168,15 @@ export function Capture({
     <div className="captureBox">
       {remote && (
         <p>
-          Al extraer enviarás el contenido a Hugging Face. Solo datos ficticios.
+          {t(
+            'Al extraer enviarás el contenido a Hugging Face. Solo datos ficticios.',
+          )}
         </p>
       )}
       {kind === 'note' ? (
         <>
           <label>
-            Nota administrativa
+            {t('Nota administrativa')}
             <textarea
               disabled={busy}
               value={note}
@@ -182,13 +188,17 @@ export function Capture({
               rows={3}
               placeholder={
                 enabled
-                  ? 'Escribe o pega una nota ficticia…'
-                  : 'Eva Sol | | Pediatría | Control'
+                  ? t('Escribe o pega una nota ficticia…')
+                  : t('Eva Sol | | Pediatría | Control')
               }
             />
           </label>
           {!enabled && (
-            <p>Una cita por línea. Nombre | AAAA-MM-DD | servicio | motivo.</p>
+            <p>
+              {t(
+                'Una cita por línea. Nombre | AAAA-MM-DD | servicio | motivo.',
+              )}
+            </p>
           )}
         </>
       ) : enabled ? (
@@ -204,7 +214,7 @@ export function Capture({
           )}
           <label className="upload">
             <Upload />
-            {kind === 'audio' ? 'Subir audio' : 'Cargar papeleta'}
+            {kind === 'audio' ? t('Subir audio') : t('Cargar papeleta')}
             <input
               type="file"
               disabled={busy || recording}
@@ -221,14 +231,16 @@ export function Capture({
           </label>
         </div>
       ) : (
-        <p>Usa el ejemplo o instala la IA local para procesar archivos.</p>
+        <p>
+          {t('Usa el ejemplo o instala la IA local para procesar archivos.')}
+        </p>
       )}
       {file && !recording && (
         <>
           <Preview file={file} kind={kind} />
           {kind === 'audio' && input?.transcript !== undefined && (
             <label>
-              Transcripción revisable
+              {t('Transcripción revisable')}
               <textarea
                 disabled={busy}
                 rows={5}
@@ -253,18 +265,20 @@ export function Capture({
               disabled={recording || (kind === 'note' && !note.trim())}
               onClick={() => run()}
             >
-              Extraer pacientes
+              {t('Extraer pacientes')}
             </button>
           )}
           {enabled && !recording && (
             <button className="sampleRun" onClick={() => run(true)}>
-              Procesar ejemplo con IA
+              {t('Procesar ejemplo con IA')}
             </button>
           )}
         </>
       )}
-      {stage === 'done' && <p role="status">Extracción lista para revisar.</p>}
-      {error && <p role="alert">{error}</p>}
+      {stage === 'done' && (
+        <p role="status">{t('Extracción lista para revisar.')}</p>
+      )}
+      {error && <p role="alert">{t(error)}</p>}
     </div>
   )
 }

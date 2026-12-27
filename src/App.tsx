@@ -1,3 +1,5 @@
+import { LanguageSwitch } from './language'
+import { useLanguage } from './useLanguage'
 import {
   restore,
   example,
@@ -81,6 +83,7 @@ function read() {
 }
 
 function App() {
+  const { t, language } = useLanguage()
   const [today] = useState(() => new Date())
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -225,15 +228,16 @@ function App() {
     <>
       <dialog ref={discard} aria-labelledby="discardTitle">
         <form method="dialog">
-          <h2 id="discardTitle">¿Reemplazar este borrador?</h2>
+          <h2 id="discardTitle">{t('¿Reemplazar este borrador?')}</h2>
           <p>
-            Se perderán los cambios sin confirmar de esta fuente. Los registros
-            guardados se conservarán.
+            {t(
+              'Se perderán los cambios sin confirmar de esta fuente. Los registros guardados se conservarán.',
+            )}
           </p>
           <footer>
-            <button value="keep">Conservar borrador</button>
+            <button value="keep">{t('Conservar borrador')}</button>
             <button className="stop" value="discard">
-              Reemplazar
+              {t('Reemplazar')}
             </button>
           </footer>
         </form>
@@ -244,7 +248,7 @@ function App() {
             <img src="/favicon.svg" alt="" />
             admisia.ai
           </div>
-          <nav aria-label="Principal">
+          <nav aria-label={t('Principal')}>
             {pages.map(({ name, icon: Icon }, i) => (
               <button
                 key={name}
@@ -256,32 +260,33 @@ function App() {
                 aria-current={page === i ? 'page' : undefined}
               >
                 <Icon aria-hidden="true" />
-                {name}
+                {t(name)}
               </button>
             ))}
           </nav>
+          <LanguageSwitch />
           <div className="engine" data-ready={ready}>
             <Cpu />
-            {ready ? 'IA disponible' : 'Solo demo'}
+            {ready ? t('IA disponible') : t('Solo demo')}
           </div>
         </div>
       </header>
       <main className="wrap">
         <div className="toolbar between">
           <div className="pageTitle">
-            <h1>{current.title}</h1>
-            {current.description && <p>{current.description}</p>}
+            <h1>{t(current.title)}</h1>
+            {current.description && <p>{t(current.description)}</p>}
           </div>
           <div className="account">
             {page === 0 && (
               <span>
                 <FlaskConical />
-                {mode === 'Demo' ? 'Datos de ejemplo' : mode}
+                {mode === 'Demo' ? t('Datos de ejemplo') : t(mode)}
               </span>
             )}
             <div className="today">
               <CalendarDays />
-              {today.toLocaleDateString('es-ES', {
+              {today.toLocaleDateString(language === 'es' ? 'es-ES' : 'en-GB', {
                 day: 'numeric',
                 month: 'short',
                 year: 'numeric',
@@ -292,7 +297,7 @@ function App() {
         </div>
         {unsynced && (
           <p role="alert">
-            No se pudo guardar el borrador. Mantén abierta esta pestaña.
+            {t('No se pudo guardar el borrador. Mantén abierta esta pestaña.')}
           </p>
         )}
         {page === 0 && (
@@ -321,23 +326,23 @@ function App() {
             />
             <section
               className="card proposals"
-              aria-label="Revisión de pacientes"
+              aria-label={t('Revisión de pacientes')}
             >
               <div className="between top">
                 <h2>
                   <Users />
-                  Pacientes <small>{visible.length}</small>
+                  {t('Pacientes')} <small>{visible.length}</small>
                 </h2>
                 <span className="demo">
                   <Sparkles />
                   {draft.dirty
-                    ? 'Borrador'
+                    ? t('Borrador')
                     : mode === 'Demo'
-                      ? 'Ejemplo'
-                      : mode}
+                      ? t('Ejemplo')
+                      : t(mode)}
                   <button
-                    title="Reiniciar ejemplo"
-                    aria-label="Reiniciar ejemplo"
+                    title={t('Reiniciar ejemplo')}
+                    aria-label={t('Reiniciar ejemplo')}
                     disabled={locked}
                     onClick={reset}
                   >
@@ -348,16 +353,22 @@ function App() {
               {count > 0 && (
                 <div role="status" className="success">
                   <CheckCircle2 />
-                  Registros guardados: {count}
+                  {t('Registros guardados:')} {count}
                   <button disabled={locked} onClick={() => setPage(1)}>
-                    Ver registros <ArrowRight />
+                    {t('Ver registros')} <ArrowRight />
                   </button>
                 </div>
               )}
               {filter !== 'Todos' && (
                 <div className="filterline">
                   <button onClick={() => changeFilter('Todos')}>
-                    {filter} · {visible.length} ×
+                    {filter.startsWith('Servicio: ')
+                      ? t('Servicio: ') +
+                        (filter === 'Servicio: Sin servicio'
+                          ? t('Sin servicio')
+                          : filter.slice('Servicio: '.length))
+                      : t(filter)}{' '}
+                    · {visible.length} ×
                   </button>
                 </div>
               )}
@@ -367,7 +378,7 @@ function App() {
                   disabled={locked}
                   onClick={reset}
                 >
-                  Volver al ejemplo
+                  {t('Volver al ejemplo')}
                 </button>
               )}
               {rows.length > 0 && (
@@ -375,7 +386,7 @@ function App() {
                   <div className="grid head">
                     <input
                       type="checkbox"
-                      aria-label="Seleccionar todos los visibles"
+                      aria-label={t('Seleccionar todos los visibles')}
                       ref={(node) => {
                         if (node)
                           node.indeterminate =
@@ -399,16 +410,16 @@ function App() {
                         )
                       }
                     />
-                    <span>Paciente</span>
-                    <span>Fecha de cita</span>
-                    <span>Servicio y motivo</span>
-                    <span>Estado</span>
+                    <span>{t('Paciente')}</span>
+                    <span>{t('Fecha de cita')}</span>
+                    <span>{t('Servicio y motivo')}</span>
+                    <span>{t('Estado')}</span>
                   </div>
                   {!visible.length && (
                     <p className="empty">
-                      Ningún registro coincide.{' '}
+                      {t('Ningún registro coincide.')}{' '}
                       <button onClick={() => changeFilter('Todos')}>
-                        Ver todos
+                        {t('Ver todos')}
                       </button>
                     </p>
                   )}
@@ -431,7 +442,7 @@ function App() {
                           <input
                             type="checkbox"
                             disabled={locked}
-                            aria-label={'Seleccionar ' + (r.name || i + 1)}
+                            aria-label={t('Seleccionar ') + (r.name || i + 1)}
                             checked={!excluded.includes(i)}
                             onChange={(e) =>
                               setExcluded(
@@ -446,23 +457,23 @@ function App() {
                             aria-pressed={active === i}
                             onClick={() => setActive(i)}
                           >
-                            {r.name || 'Sin nombre'}
+                            {r.name || t('Sin nombre')}
                           </button>
                           <span className={!r.date ? 'missing' : ''}>
-                            {formatDate(r.date)}
+                            {formatDate(r.date, language)}
                             {corrected && !changed.includes('date') && (
-                              <small>Corregida</small>
+                              <small>{t('Corregida')}</small>
                             )}
                           </span>
                           <div className="service">
-                            {r.department || 'Sin servicio'}
-                            <em>{r.reason || 'Sin motivo'}</em>
+                            {r.department || t('Sin servicio')}
+                            <em>{r.reason || t('Sin motivo')}</em>
                           </div>
                           <Badge row={r} />
                           <button
                             disabled={locked}
                             className="edit"
-                            aria-label={'Editar ' + (r.name || i + 1)}
+                            aria-label={t('Editar ') + (r.name || i + 1)}
                             onClick={() => {
                               setEditing(i)
                               editor.current?.showModal()
@@ -473,7 +484,8 @@ function App() {
                         </div>
                         {changed.length > 0 && (
                           <p className="changed">
-                            Editado · {changed.map((k) => labels[k]).join(', ')}
+                            {t('Editado ·')}{' '}
+                            {changed.map((k) => t(labels[k])).join(', ')}
                           </p>
                         )}
                         {r.excerpt && (
@@ -490,11 +502,14 @@ function App() {
                   <footer className="actions">
                     <span aria-live="polite">
                       {selected.length}{' '}
-                      {selected.length === 1 ? 'seleccionado' : 'seleccionados'}{' '}
+                      {selected.length === 1
+                        ? t('seleccionado')
+                        : t('seleccionados')}{' '}
                       {pending > 0 && (
                         <span className="warning">
                           {' '}
-                          · {pending} pendiente{pending === 1 ? '' : 's'}
+                          · {pending}{' '}
+                          {pending === 1 ? t('pendiente') : t('pendientes')}
                         </span>
                       )}
                     </span>
@@ -508,12 +523,12 @@ function App() {
                       onClick={() => confirmation.current?.showModal()}
                     >
                       <Check />
-                      Confirmar selección
+                      {t('Confirmar selección')}
                     </button>
                   </footer>
                   {selected.some((r) => !r.name) && (
                     <p role="alert">
-                      Completa los nombres o desmarca esas filas.
+                      {t('Completa los nombres o desmarca esas filas.')}
                     </p>
                   )}
                 </>
@@ -541,10 +556,10 @@ function App() {
                   editor.current?.close()
                 }}
               >
-                <h2 id="editTitle">Editar registro</h2>
+                <h2 id="editTitle">{t('Editar registro')}</h2>
                 {fields.map((key) => (
                   <label key={key}>
-                    {labels[key]}
+                    {t(labels[key])}
                     <input
                       name={key}
                       type={key === 'date' ? 'date' : 'text'}
@@ -554,7 +569,7 @@ function App() {
                     />
                   </label>
                 ))}
-                <p>Deja en blanco los datos pendientes de confirmar.</p>
+                <p>{t('Deja en blanco los datos pendientes de confirmar.')}</p>
                 <footer>
                   <button
                     type="button"
@@ -563,38 +578,41 @@ function App() {
                       editor.current?.querySelector('form')?.reset()
                     }}
                   >
-                    Cancelar
+                    {t('Cancelar')}
                   </button>
-                  <button className="primary">Aplicar cambios</button>
+                  <button className="primary">{t('Aplicar cambios')}</button>
                 </footer>
               </form>
             </dialog>
             <dialog ref={confirmation} aria-labelledby="saveTitle">
               <h2 id="saveTitle">
                 <Database />
-                Confirmar registros ({selected.length})
+                {t('Confirmar registros (')}
+                {selected.length})
               </h2>
               <p>
-                Se guardarán en este navegador. Solo se admiten datos ficticios.
+                {t(
+                  'Se guardarán en este navegador. Solo se admiten datos ficticios.',
+                )}
               </p>
               {selected
                 .filter((r) => !complete(r))
                 .map((r, i) => (
                   <p key={i} className="warning">
-                    {r.name} · Pendiente:{' '}
+                    {r.name} {t('· Pendiente:')}{' '}
                     {fields
                       .filter((k) => !r[k])
-                      .map((k) => labels[k])
+                      .map((k) => t(labels[k]))
                       .join(', ')}
                   </p>
                 ))}
-              {error && <p role="alert">{error}</p>}
+              {error && <p role="alert">{t(error)}</p>}
               <footer>
                 <button onClick={() => confirmation.current?.close()}>
-                  Volver
+                  {t('Volver')}
                 </button>
                 <button className="primary" onClick={save}>
-                  Confirmar y guardar
+                  {t('Confirmar y guardar')}
                 </button>
               </footer>
             </dialog>
@@ -603,7 +621,7 @@ function App() {
           records ? (
             <Records rows={records} />
           ) : (
-            <p role="alert">No se pueden leer los registros locales.</p>
+            <p role="alert">{t('No se pueden leer los registros locales.')}</p>
           )
         ) : page === 2 ? (
           <Evaluation ready={ready} />
@@ -612,7 +630,7 @@ function App() {
         )}
         <div className="privacy">
           <ShieldCheck />
-          Solo datos ficticios · Almacenamiento local
+          {t('Solo datos ficticios · Almacenamiento local')}
         </div>
       </main>
     </>

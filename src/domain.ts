@@ -1,3 +1,4 @@
+import { translate, type Language } from './locale'
 import { z } from 'zod'
 
 const field = z.string().trim().min(1).max(240).nullable()
@@ -59,15 +60,15 @@ export type Saved = z.infer<typeof recordSchema>
 export const complete = (row: Patient) => fields.every((key) => !!row[key])
 export const status = (row: Patient) =>
   complete(row) ? 'Completo' : 'Pendiente'
-export const formatDate = (date: string | null) =>
+export const formatDate = (date: string | null, language: Language = 'es') =>
   date
-    ? new Intl.DateTimeFormat('es-ES', {
+    ? new Intl.DateTimeFormat(language === 'es' ? 'es-ES' : 'en-GB', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
         timeZone: 'UTC',
       }).format(new Date(date))
-    : 'Sin fecha'
+    : translate(language, 'Sin fecha')
 export function selectRows(
   rows: Saved[],
   query: string,
@@ -88,14 +89,19 @@ export function selectRows(
         : Number(!a.date) - Number(!b.date),
     )
 }
-export function csv(rows: Patient[]) {
+export function csv(rows: Patient[], language: Language = 'es') {
   const quote = (s: string) =>
     '"' + (/^[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"'
   return (
     '\uFEFF' +
     [
-      ['Paciente', 'Fecha de cita', 'Servicio', 'Motivo', 'Estado'],
-      ...rows.map((r) => [...fields.map((k) => r[k] ?? ''), status(r)]),
+      [...fields.map((k) => labels[k]), 'Estado'].map((label) =>
+        translate(language, label),
+      ),
+      ...rows.map((r) => [
+        ...fields.map((k) => r[k] ?? ''),
+        translate(language, status(r)),
+      ]),
     ]
       .map((row) => row.map(quote).join(','))
       .join('\r\n')

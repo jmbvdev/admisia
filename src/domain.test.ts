@@ -1,5 +1,12 @@
 import { test, expect } from 'vitest'
-import { csv, evaluate, selectRows, validate, recordSchema } from './domain'
+import {
+  csv,
+  formatDate,
+  evaluate,
+  selectRows,
+  validate,
+  recordSchema,
+} from './domain'
 import { demo, local, reference, samples } from './samples'
 const rows = demo('audio').map((r, i) =>
   recordSchema.parse({ ...r, id: String(i) }),
@@ -73,4 +80,17 @@ test('leaves a valid but unsupported date pending', () => {
   expect(validate([row], samples.audio.text)[0].date).toBeNull()
   expect(demo('slip')[0].date).toBe('2026-05-21')
   expect(demo('note')[0].date).toBe('2026-06-11')
+})
+
+test('localizes dates and export metadata without changing patient data', () => {
+  const filtered = selectRows(rows, '', '', 'Pendiente', true)
+  expect(csv(filtered, 'en').trim().split('\r\n')).toEqual([
+    '"Patient","Appointment date","Department","Reason","Status"',
+    '"Javier López","","Traumatología","Dolor de rodilla","Pending"',
+  ])
+  expect(formatDate(null)).toBe('Sin fecha')
+  expect(formatDate(null, 'en')).toBe('No date')
+  expect(formatDate('2026-05-15', 'en')).toBe('15 May 2026')
+  expect(csv(rows, 'en')).toContain('"Complete"')
+  expect(csv(rows)).toContain('"Completo"')
 })

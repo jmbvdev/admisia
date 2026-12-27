@@ -264,3 +264,69 @@ select:has(option:checked:not(:first-child)) {
     padding: 18px;
   }
 }
+
+.languageSwitch {
+  display: flex;
+  align-self: center;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 2px;
+}
+.languageSwitch button {
+  transition: none;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #526073;
+  background: transparent;
+}
+.languageSwitch button:hover {
+  background: #e4ebf3;
+}
+.languageSwitch button[aria-pressed='true'] {
+  background: var(--primary);
+  color: white;
+}
+@media (min-width: 1031px) and (max-width: 1180px) {
+  .brand {
+    font-size: 19px;
+    padding-left: 2px;
+    gap: 6px;
+  }
+}
+@media (min-width: 1031px) {
+  .languageSwitch {
+    margin-top: auto;
+    align-self: stretch;
+  }
+  .languageSwitch button {
+    flex: 1;
+  }
+  .languageSwitch + .engine {
+    margin-top: 0;
+  }
+}
+@media (max-width: 850px) {
+  .wrap.bar nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+  .wrap.bar .brand {
+    margin-right: auto;
+  }
+}
+@media (max-width: 690px) {
+  .languageSwitch {
+    margin-right: 6px;
+  }
+  :lang(en) .head:after {
+    content: 'Select all';
+  }
+}
