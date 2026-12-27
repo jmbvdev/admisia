@@ -33,6 +33,7 @@ export function Records({ rows }: { rows: Saved[] }) {
         <label>
           <Search />
           <input
+            type="search"
             placeholder="Buscar por nombre"
             aria-label="Buscar por nombre"
             value={query}

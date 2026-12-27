@@ -8,7 +8,7 @@ import {
   type Draft,
 } from './review'
 import { Summary } from './Summary'
-import { Cpu, ChevronRight, CalendarDays } from 'lucide-react'
+import { Cpu, Info, CalendarDays } from 'lucide-react'
 import { useRef, useState, useEffect } from 'react'
 import {
   ClipboardCheck,
@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { SourcePanel } from './SourcePanel'
 import { Records, Evaluation } from './Reports'
+import { About } from './About'
 
 import {
   complete,
@@ -43,13 +44,13 @@ import { Badge } from './Badge'
 import './App.css'
 import './dashboard.css'
 import './review.css'
+import './workspace.css'
 
 const pages = [
   {
     name: 'Revisión',
     icon: ClipboardCheck,
-    title: 'Revisión de ingresos',
-    description: 'Verifica los datos extraídos antes de confirmar el registro.',
+    title: 'Revisión de admisiones',
   },
   {
     name: 'Registros',
@@ -62,6 +63,11 @@ const pages = [
     icon: ChartNoAxesColumn,
     title: 'Evaluación de la extracción',
     description: 'Resultados antes de la revisión humana.',
+  },
+  {
+    name: 'Acerca de',
+    icon: Info,
+    title: 'Sobre Admisia',
   },
 ]
 function read() {
@@ -238,15 +244,18 @@ function App() {
             <img src="/favicon.svg" alt="" />
             Admisia
           </div>
-          <nav>
+          <nav aria-label="Principal">
             {pages.map(({ name, icon: Icon }, i) => (
               <button
                 key={name}
                 disabled={locked}
-                onClick={() => setPage(i)}
+                onClick={() => {
+                  setPage(i)
+                  window.scrollTo(0, 0)
+                }}
                 aria-current={page === i ? 'page' : undefined}
               >
-                <Icon />
+                <Icon aria-hidden="true" />
                 {name}
               </button>
             ))}
@@ -259,8 +268,9 @@ function App() {
       </header>
       <main className="wrap">
         <div className="toolbar between">
-          <div className="crumb">
-            Admisiones <ChevronRight /> <h1>{current.name}</h1>
+          <div className="pageTitle">
+            <h1>{current.title}</h1>
+            {current.description && <p>{current.description}</p>}
           </div>
           <div className="account">
             {page === 0 && (
@@ -280,12 +290,6 @@ function App() {
             <b>JM</b>
           </div>
         </div>
-        {page !== 0 && (
-          <div className="heading">
-            <h2>{current.title}</h2>
-            <p>{current.description}</p>
-          </div>
-        )}
         {unsynced && (
           <p role="alert">
             No se pudo guardar el borrador. Mantén abierta esta pestaña.
@@ -601,8 +605,10 @@ function App() {
           ) : (
             <p role="alert">No se pueden leer los registros locales.</p>
           )
-        ) : (
+        ) : page === 2 ? (
           <Evaluation ready={ready} />
+        ) : (
+          <About />
         )}
         <div className="privacy">
           <ShieldCheck />

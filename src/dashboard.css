@@ -79,20 +79,15 @@ main.wrap {
   max-width: 1640px;
 }
 .toolbar {
-  height: 75px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 16px;
 }
-.crumb,
 .today,
 .total span {
   display: flex;
   gap: 12px;
   align-items: center;
   color: var(--muted);
-}
-.crumb svg {
-  width: 14px;
 }
 h1 {
   font-size: 14px;
@@ -435,7 +430,6 @@ fieldset {
     padding: 0 10px;
   }
   .toolbar {
-    height: 58px;
     margin-bottom: 10px;
   }
 }
