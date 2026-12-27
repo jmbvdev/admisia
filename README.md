@@ -19,11 +19,24 @@ Open the URL Vite prints. No account, microphone, API token or inference service
 
 Serve the build over HTTPS or localhost. No installation, account, API key or paid inference service is required. The sample player and deterministic examples do not download speech weights. Select ES or EN before recording. Use fictional data only.
 
-- Audio: record with the microphone or select a file (up to 25 MB, under three minutes), then select Transcribe. A dedicated worker runs the multilingual Whisper Base Q8 model after recording stops. The first request needs internet access and roughly 100 MB for weights, runtime and configuration. Weights are fetched from the pinned onnx-community/whisper-base repository on Hugging Face and cached where supported. No audio is sent to the model host. Allow more time on slower devices.
+- Audio: record with the microphone or select a file (up to 25 MB, under three minutes). For uploads, select Transcribe. For recordings, a dedicated worker loads multilingual Whisper Base Q8 once microphone access is granted. AudioWorklet sends provisional speech blocks during recording. Stopping discards provisional results and runs the same model on the complete recording. Review the final transcript and select Extract patients. If live processing fails or is cancelled, the recording remains available for a manual retry. The first request needs internet access and roughly 100 MB for weights, runtime and configuration. Weights are fetched from the pinned onnx-community/whisper-base repository on Hugging Face and cached where supported. No audio is sent to the model host. Allow more time on slower devices.
 - Slip: grant camera permission, capture the whole printed slip or upload an image, then select Read slip. Tesseract.js uses local English or Spanish recognition assets. Avoid glare, skew, handwriting and low contrast. Camera and microphone access depend on browser support and permissions.
 - Review the recognized text and proposed rows. The browser uses conservative rules for common department names, labelled fields, explicit dates and reasons. Dictate a separate sentence for each appointment, for example “Eva Flores, para Neurología el 11 de junio de 2027 por control.” For photos, use printed labels such as Patient, Date, Department and Reason. One appointment per slip is supported. Unrecognized fields may be missing or wrong. Correct the text and extract again or edit individual rows before saving.
 - The Evaluation view separates deterministic examples from measured recognition runs. In one desktop Edge static-build check, both printed slips matched 4/4 fields, English dictation matched 11/11 and Spanish dictation matched 10/11 (one incorrect reason). Both missing dates stayed pending. These are small fixture checks, not a general accuracy estimate.
 - Vite prepares same-origin WASM and OCR assets from locked dependencies. The optional local server takes precedence and retains live speech previews. Configured remote adapters take precedence over browser processing and send input to the configured service with an on-screen notice.
+
+### Browser speech performance
+
+Netlify serves the isolation headers in public/_headers so compatible browsers can use up to four WebAssembly threads. Non-isolated pages use one thread. Keep these headers on the application and its worker assets when hosting elsewhere. The local server retains its existing recording and transcription path.
+
+A comparison on one Windows laptop in Edge used the same two synthetic recordings for both builds. A simulated microphone replayed each fixture in real time. The previous build then transcribed the exact WebM files from those sessions. Times include processing and any model loading during the measured interval, excluding manual interaction.
+
+| Recording | First preview after starting | Previous wait after recording | New wait after recording |
+| --- | ---: | ---: | ---: |
+| Spanish | 11.3 s | 20.3 s | 7.5 s |
+| English | 10.0 s | 14.6 s | 5.9 s |
+
+The final text was identical for each pair. The Spanish recording still contained one incorrect reason and the English recording omitted a month. The latter date stayed pending. A separate comparison using the original WAV files also returned identical transcripts. These observations are not guarantees for other inputs, devices or networks.
 
 ## Two-minute walkthrough
 

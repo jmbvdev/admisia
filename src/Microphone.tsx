@@ -1,15 +1,18 @@
+import { browserDictation } from './browserSpeech'
 import { useLanguage } from './useLanguage'
 import { liveDictation } from './dictation'
 import { useEffect, useRef, useState } from 'react'
 import { Mic, Square } from 'lucide-react'
 export function Microphone({
   live,
+  browser,
   hasFile,
   onAudio,
   disabled,
   onRecording,
 }: {
   live: boolean
+  browser: boolean
   hasFile: boolean
   onRecording: (recording: boolean) => void
   onAudio: (file?: File, transcript?: string) => void
@@ -24,9 +27,9 @@ export function Microphone({
   const [error, setError] = useState('')
 
   const [partial, setPartial] = useState('')
-  const session = useRef<Awaited<ReturnType<typeof liveDictation>> | undefined>(
-    undefined,
-  )
+  const session = useRef<
+    { cancel: () => void; finish: (file: File) => Promise<string> } | undefined
+  >(undefined)
   const active = useRef(true)
   useEffect(() => {
     active.current = true
@@ -68,8 +71,9 @@ export function Microphone({
         return
       }
       setPartial('')
-      if (live) {
-        session.current = await liveDictation(
+      if (live || browser) {
+        const startPreview = browser ? browserDictation : liveDictation
+        session.current = await startPreview(
           stream,
           setPartial,
           language,
@@ -88,8 +92,16 @@ export function Microphone({
       }
       r.onstop = async () => {
         setState('finishing')
-        const result = session.current?.finish()
+        const file = new File(
+          chunks,
+          (language === 'en' ? 'dictation.' : 'dictado.') +
+            (r.mimeType.includes('mp4') ? 'mp4' : 'webm'),
+          { type: r.mimeType },
+        )
 
+        const result = chunks.length
+          ? session.current?.finish(file)
+          : session.current?.cancel()
         r.stream.getTracks().forEach((t) => t.stop())
         const transcript = await result
         session.current = undefined
@@ -100,14 +112,11 @@ export function Microphone({
           setError('No se capturó audio. Revisa el micrófono.')
           return
         }
-        const file = new File(
-          chunks,
-          (language === 'en' ? 'dictation.' : 'dictado.') +
-            (r.mimeType.includes('mp4') ? 'mp4' : 'webm'),
-          { type: r.mimeType },
-        )
-
-        onAudio(file, transcript)
+        onAudio(file, transcript || undefined)
+        if (browser && !transcript)
+          setError(
+            'Grabación guardada en esta pestaña. Pulsa Transcribir para volver a intentarlo.',
+          )
         if (live && !transcript)
           setError(
             'No se completó el avance. Al extraer se procesará la grabación completa.',
@@ -160,7 +169,7 @@ export function Microphone({
         )}
       </button>
 
-      {state === 'recording' && live && (
+      {state === 'recording' && (live || browser) && (
         <p role="status">
           {partial
             ? t('Avance provisional · ') + partial
@@ -168,7 +177,10 @@ export function Microphone({
         </p>
       )}
       {state === 'finishing' && (
-        <p role="status">{t('Completando la transcripción…')}</p>
+        <p role="status">
+          {t('Completando la transcripción…')}{' '}
+          {browser && partial && t('Avance provisional · ') + partial}
+        </p>
       )}
       {error && <p role="alert">{t(error)}</p>}
     </div>

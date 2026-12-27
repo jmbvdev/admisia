@@ -184,9 +184,10 @@
   "Leyendo la papeleta": "Reading appointment slip",
   "No se pudo cargar el modelo de voz. Comprueba la conexión o usa una nota.": "Speech model unavailable. Check your connection or use a note.",
   "No se pudo leer la fuente. Prueba otra grabación o una foto más nítida.": "Could not read the source. Try another recording or a clearer photo.",
-  "Al terminar, pulsa Transcribir. La primera vez se descargan unos 100 MB. El audio se procesa aquí.": "When finished, select Transcribe. The first run downloads about 100 MB. Audio stays on this device.",
   "Usa una foto nítida con texto impreso. La imagen se procesa en tu dispositivo.": "Use a clear photo of printed text. Your device processes the image.",
   "Texto reconocido": "Recognized text",
   "Revisa el texto y los campos propuestos antes de confirmar.": "Check the text and proposed fields before confirming.",
-  "Voz y lectura de imágenes en el navegador con extracción por reglas. La primera prueba de voz descarga unos 100 MB.": "In-browser speech and image recognition with rule-based extraction. The first speech test downloads about 100 MB."
+  "Voz y lectura de imágenes en el navegador con extracción por reglas. La primera prueba de voz descarga unos 100 MB.": "In-browser speech and image recognition with rule-based extraction. The first speech test downloads about 100 MB.",
+  "Verás avances al hablar. Al parar, se revisa el audio completo en tu dispositivo. Primera descarga de unos 100 MB.": "See a live preview as you speak. When you stop, your device reviews the full recording. Initial download is about 100 MB.",
+  "Grabación guardada en esta pestaña. Pulsa Transcribir para volver a intentarlo.": "Recording kept in this tab. Select Transcribe to try again."
 }
