@@ -6,7 +6,13 @@ class TestWorker {
   postMessage = vi.fn()
   terminate = vi.fn()
   onmessage?: (event: {
-    data: { text?: string; stage?: string; error?: boolean }
+    data: {
+      text?: string
+      stage?: string
+      error?: boolean
+      partial?: string
+      ready?: boolean
+    }
   }) => void
   constructor() {
     TestWorker.current = this
@@ -68,4 +74,28 @@ test('cancellation releases the worker and rejects unfinished speech', async () 
   await expect(result).rejects.toThrow()
   engine.close()
   expect(worker.terminate).toHaveBeenCalledOnce()
+})
+
+test('preparation and word updates are isolated from the final decoding', async () => {
+  const { engine, worker } = setup()
+  const warm = engine.prepare()
+  await Promise.resolve()
+  expect(worker.postMessage.mock.calls[0][0].prepare).toBe(true)
+  worker.onmessage?.({ data: { ready: true } })
+  await warm
+  const update = vi.fn()
+  const result = engine.preview(new Float32Array([1]), update)
+  await Promise.resolve()
+  worker.onmessage?.({ data: { partial: 'Good' } })
+  expect(update).toHaveBeenCalledWith('Good')
+  const final = engine.final(new Float32Array([1, 2]))
+  worker.onmessage?.({ data: { partial: 'not displayed' } })
+  expect(update).toHaveBeenCalledOnce()
+  worker.onmessage?.({ data: { text: 'partial sentence' } })
+  await result
+  await vi.waitFor(() => expect(worker.postMessage).toHaveBeenCalledTimes(3))
+  expect(worker.postMessage.mock.calls[2][0].preview).toBeUndefined()
+  worker.onmessage?.({ data: { text: 'final sentence' } })
+  expect(await final).toBe('final sentence')
+  engine.close()
 })

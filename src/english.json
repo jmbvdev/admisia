@@ -188,6 +188,9 @@
   "Texto reconocido": "Recognized text",
   "Revisa el texto y los campos propuestos antes de confirmar.": "Check the text and proposed fields before confirming.",
   "Voz y lectura de imágenes en el navegador con extracción por reglas. La primera prueba de voz descarga unos 100 MB.": "In-browser speech and image recognition with rule-based extraction. The first speech test downloads about 100 MB.",
-  "Verás avances al hablar. Al parar, se revisa el audio completo en tu dispositivo. Primera descarga de unos 100 MB.": "See a live preview as you speak. When you stop, your device reviews the full recording. Initial download is about 100 MB.",
-  "Grabación guardada en esta pestaña. Pulsa Transcribir para volver a intentarlo.": "Recording kept in this tab. Select Transcribe to try again."
+  "Prepara el modelo para ver antes las primeras palabras o graba directamente. Primera descarga de unos 100 MB.": "Prepare the model for a faster preview or record right away. Initial download is about 100 MB.",
+  "Grabación guardada en esta pestaña. Pulsa Transcribir para volver a intentarlo.": "Recording kept in this tab. Select Transcribe to try again.",
+  "Preparar dictado": "Prepare dictation",
+  "Listo para dictar": "Ready to dictate",
+  "Preparando dictado…": "Preparing dictation…"
 }

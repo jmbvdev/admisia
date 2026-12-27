@@ -4,10 +4,15 @@ import { encodeWave } from './waveform'
 const rate = 16000
 // Cut only on a pause. Unbroken speech stays together for a complete pass.
 export class SpeechSegments {
+  private readonly pauseAfter: number
+  constructor(pauseAfterSeconds = 12) {
+    this.pauseAfter = rate * pauseAfterSeconds
+  }
   private frames: Float32Array[] = []
   private size = 0
   private quiet = 0
-  private voice = false
+  private voiced = 0
+  private sincePreview = 0
   push(frame: Float32Array) {
     this.frames.push(frame)
     this.size += frame.length
@@ -16,12 +21,20 @@ export class SpeechSegments {
     if (energy / frame.length < 0.000025) this.quiet += frame.length
     else {
       this.quiet = 0
-      this.voice = true
+      this.voiced += frame.length
+      this.sincePreview += frame.length
     }
-    if (this.size >= rate * 12 && this.quiet >= rate * 0.3) return this.flush()
+    if (this.size >= this.pauseAfter && this.quiet >= rate * 0.3)
+      return this.flush()
+  }
+  // Skip silence, and never enqueue a snapshot while the previous one is decoding.
+  browserPreview() {
+    if (this.size < rate * 1.2 || this.sincePreview < rate * 0.5) return
+    this.sincePreview = 0
+    return this.snapshot()
   }
   snapshot() {
-    const data = this.voice ? new Float32Array(this.size) : undefined
+    const data = this.voiced ? new Float32Array(this.size) : undefined
     let offset = 0
     if (data)
       for (const frame of this.frames) {
@@ -35,7 +48,8 @@ export class SpeechSegments {
     this.frames = []
     this.size = 0
     this.quiet = 0
-    this.voice = false
+    this.voiced = 0
+    this.sincePreview = 0
     return data
   }
 }
@@ -60,12 +74,22 @@ export async function liveDictation(
   stream: MediaStream,
   update: (value: string) => void,
   language: Language,
-  previewSegment?: (audio: Float32Array) => Promise<string>,
+  previewSegment?: (
+    audio: Float32Array,
+    partial: (text: string) => void,
+  ) => Promise<string>,
 ) {
   const context = new AudioContext({ sampleRate: rate })
   const controller = new AbortController()
-  const parts = new SpeechSegments()
+  const parts = new SpeechSegments(previewSegment ? 6 : 12)
   let transcript = ''
+  let visible = ''
+  function show(value: string) {
+    if (!controller.signal.aborted && value !== visible) {
+      visible = value
+      update(value)
+    }
+  }
   let failed = false
   let queue = Promise.resolve()
   let queued = 0
@@ -78,11 +102,14 @@ export async function liveDictation(
       .then(async () => {
         if (failed) return
         const words = await (previewSegment
-          ? previewSegment(chunk)
+          ? previewSegment(chunk, (partial) => {
+              const next = (transcript + ' ' + partial).trim()
+              if (next.length > visible.length) show(next)
+            })
           : transcribeSegment(chunk, controller.signal, language))
         const result = (transcript + ' ' + words).trim()
         if (!preview) transcript = result
-        if (!controller.signal.aborted) update(result)
+        show(result)
       })
       .catch(() => {
         if (!preview) failed = true
@@ -116,10 +143,12 @@ export async function liveDictation(
       if (complete) {
         schedule(complete)
         pendingSamples = 0
-        previewAt = rate * (previewSegment ? 6 : 14)
+        previewAt = rate * 14
+      } else if (previewSegment && !queued) {
+        schedule(parts.browserPreview(), true)
       } else if (!queued && pendingSamples >= previewAt) {
         schedule(parts.snapshot(), true)
-        previewAt += rate * (previewSegment ? 8 : 15)
+        previewAt += rate * 15
       }
     }
     node.onprocessorerror = () => {

@@ -228,6 +228,7 @@ export function Capture({
         <div className="inputs">
           {kind === 'audio' && (
             <Microphone
+              key={language}
               live={ready}
               browser={browser}
               hasFile={!!file}
@@ -269,7 +270,7 @@ export function Capture({
         <p className="browserHint">
           {kind === 'audio'
             ? t(
-                'Verás avances al hablar. Al parar, se revisa el audio completo en tu dispositivo. Primera descarga de unos 100 MB.',
+                'Prepara el modelo para ver antes las primeras palabras o graba directamente. Primera descarga de unos 100 MB.',
               )
             : t(
                 'Usa una foto nítida con texto impreso. La imagen se procesa en tu dispositivo.',
