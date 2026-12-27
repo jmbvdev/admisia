@@ -3,6 +3,7 @@ import {
   pipeline,
   StoppingCriteria,
   StoppingCriteriaList,
+  TextStreamer,
 } from '@huggingface/transformers'
 import type { Language } from './locale'
 
@@ -46,13 +47,43 @@ const model = pipeline(
 self.onmessage = async ({
   data,
 }: {
-  data: { audio: Float32Array; language: Language; interrupt?: Int32Array }
+  data: {
+    audio: Float32Array
+    language: Language
+    interrupt?: Int32Array
+    preview?: boolean
+    prepare?: boolean
+  }
 }) => {
   try {
     const transcribe = await model
     if (!transcribe) return
+    if (data.prepare) {
+      // Prime the WASM kernels with silence, before opening the microphone.
+      await transcribe(data.audio, {
+        language: data.language === 'es' ? 'spanish' : 'english',
+        task: 'transcribe',
+        max_new_tokens: 4,
+      })
+      self.postMessage({ ready: true })
+      return
+    }
     self.postMessage({ stage: 'transcribe' })
-    const options: { stopping_criteria?: StoppingCriteriaList } = {}
+    const options: {
+      stopping_criteria?: StoppingCriteriaList
+      streamer?: TextStreamer
+    } = {}
+    if (data.preview) {
+      let words = ''
+      options.streamer = new TextStreamer(transcribe.tokenizer, {
+        skip_prompt: true,
+        skip_special_tokens: true,
+        callback_function: (piece) => {
+          words += piece
+          if (piece.trim()) self.postMessage({ partial: words.trim() })
+        },
+      })
+    }
     if (data.interrupt) {
       options.stopping_criteria = new StoppingCriteriaList()
       options.stopping_criteria.push(new PreviewStop(data.interrupt))

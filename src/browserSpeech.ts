@@ -2,7 +2,7 @@ import type { Language } from './locale'
 import { audioSamples } from './device'
 import { liveDictation } from './dictation'
 
-// One engine per recording. Model loading starts after microphone permission.
+// One engine per recording. Loading starts on explicit preparation or microphone permission.
 // Only one request runs at a time, so previews and final decoding share memory.
 export function speechEngine(
   language: Language,
@@ -18,7 +18,11 @@ export function speechEngine(
       ? new Int32Array(new SharedArrayBuffer(4))
       : undefined
   let pending:
-    | { resolve: (text: string) => void; reject: (reason: Error) => void }
+    | {
+        resolve: (text: string) => void
+        reject: (reason: Error) => void
+        partial?: (text: string) => void
+      }
     | undefined
   let closed = false
   let finishing = false
@@ -35,18 +39,38 @@ export function speechEngine(
   worker.onerror = close
   worker.onmessage = ({ data }) => {
     if (data.stage) return stage?.(data.stage)
+    if (data.ready) {
+      pending?.resolve('')
+      pending = undefined
+      return
+    }
+    if (typeof data.partial === 'string') {
+      if (!finishing) pending?.partial?.(data.partial)
+      return
+    }
     if (data.error) return close()
     if (data.text?.trim()) pending?.resolve(data.text.trim())
     else pending?.reject(Error('empty'))
     pending = undefined
   }
-  function run(audio: Float32Array, preview: boolean) {
+  function run(
+    audio: Float32Array,
+    mode: 'prepare' | 'preview' | 'final',
+    partial?: (text: string) => void,
+  ) {
+    const preview = mode === 'preview'
     const next = previous.then(() => {
       if (closed || (finishing && preview)) throw Error('speech')
       return new Promise<string>((resolve, reject) => {
-        pending = { resolve, reject }
+        pending = { resolve, reject, partial }
         worker.postMessage(
-          { language, audio, interrupt: preview ? interrupt : undefined },
+          {
+            language,
+            audio,
+            interrupt: preview ? interrupt : undefined,
+            ...(preview && { preview: true }),
+            ...(mode === 'prepare' && { prepare: true }),
+          },
           [audio.buffer],
         )
       })
@@ -58,11 +82,13 @@ export function speechEngine(
     return next
   }
   return {
-    preview: (audio: Float32Array) => run(audio, true),
+    prepare: () => run(new Float32Array(16000), 'prepare'),
+    preview: (audio: Float32Array, partial?: (text: string) => void) =>
+      run(audio, 'preview', partial),
     final(audio: Float32Array | Promise<Float32Array>) {
       finishing = true
       if (interrupt) Atomics.store(interrupt, 0, 1)
-      return Promise.resolve(audio).then((samples) => run(samples, false))
+      return Promise.resolve(audio).then((samples) => run(samples, 'final'))
     },
     close,
   }
@@ -72,12 +98,9 @@ export async function browserDictation(
   stream: MediaStream,
   update: (value: string) => void,
   language: Language,
+  prepared?: ReturnType<typeof speechEngine>,
 ) {
-  const controller = new AbortController()
-  const engine = speechEngine(
-    language,
-    AbortSignal.any([controller.signal, AbortSignal.timeout(420000)]),
-  )
+  const engine = prepared ?? speechEngine(language, AbortSignal.timeout(420000))
   // Recording still works without AudioWorklet. The final pass uses MediaRecorder.
   const tap = await liveDictation(
     stream,
@@ -87,7 +110,7 @@ export async function browserDictation(
   ).catch(() => undefined)
   return {
     cancel() {
-      controller.abort()
+      engine.close()
       tap?.cancel()
     },
     async finish(file: File) {

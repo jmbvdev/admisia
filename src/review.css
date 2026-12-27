@@ -739,3 +739,24 @@ html {
   margin-top: 8px;
   color: var(--muted);
 }
+
+.prepareSpeech {
+  order: 3;
+  flex: 1 0 100%;
+  color: #166553;
+  font-size: 13px;
+  text-align: center;
+  line-height: 34px;
+}
+.prepareSpeech button {
+  padding: 4px 12px;
+  color: var(--primary);
+  font-size: 13px;
+  min-height: 36px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  width: 100%;
+}
+.prepareSpeech button:hover {
+  background: #e5edf5;
+}

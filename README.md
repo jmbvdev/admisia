@@ -19,7 +19,7 @@ Open the URL Vite prints. No account, microphone, API token or inference service
 
 Serve the build over HTTPS or localhost. No installation, account, API key or paid inference service is required. The sample player and deterministic examples do not download speech weights. Select ES or EN before recording. Use fictional data only.
 
-- Audio: record with the microphone or select a file (up to 25 MB, under three minutes). For uploads, select Transcribe. For recordings, a dedicated worker loads multilingual Whisper Base Q8 once microphone access is granted. AudioWorklet sends provisional speech blocks during recording. Stopping discards provisional results and runs the same model on the complete recording. Review the final transcript and select Extract patients. If live processing fails or is cancelled, the recording remains available for a manual retry. The first request needs internet access and roughly 100 MB for weights, runtime and configuration. Weights are fetched from the pinned onnx-community/whisper-base repository on Hugging Face and cached where supported. No audio is sent to the model host. Allow more time on slower devices.
+- Audio: record with the microphone or select a file (up to 25 MB, under three minutes). For uploads, select Transcribe. For recordings, choose Prepare dictation to load multilingual Whisper Base Q8 before granting microphone access. Wait for Ready to dictate, then select Record dictation within 90 seconds. Alternatively, start recording directly and the worker loads on microphone access. AudioWorklet sends provisional speech blocks during recording. Stopping discards provisional results and runs the same model on the complete recording. Review the final transcript and select Extract patients. If live processing fails or is cancelled, the recording remains available for a manual retry. The first request needs internet access and roughly 100 MB for weights, runtime and configuration. Weights are fetched from the pinned onnx-community/whisper-base repository on Hugging Face and cached where supported. No audio is sent to the model host. Allow more time on slower devices.
 - Slip: grant camera permission, capture the whole printed slip or upload an image, then select Read slip. Tesseract.js uses local English or Spanish recognition assets. Avoid glare, skew, handwriting and low contrast. Camera and microphone access depend on browser support and permissions.
 - Review the recognized text and proposed rows. The browser uses conservative rules for common department names, labelled fields, explicit dates and reasons. Dictate a separate sentence for each appointment, for example “Eva Flores, para Neurología el 11 de junio de 2027 por control.” For photos, use printed labels such as Patient, Date, Department and Reason. One appointment per slip is supported. Unrecognized fields may be missing or wrong. Correct the text and extract again or edit individual rows before saving.
 - The Evaluation view separates deterministic examples from measured recognition runs. In one desktop Edge static-build check, both printed slips matched 4/4 fields, English dictation matched 11/11 and Spanish dictation matched 10/11 (one incorrect reason). Both missing dates stayed pending. These are small fixture checks, not a general accuracy estimate.
@@ -28,6 +28,19 @@ Serve the build over HTTPS or localhost. No installation, account, API key or pa
 ### Browser speech performance
 
 Netlify serves the isolation headers in public/_headers so compatible browsers can use up to four WebAssembly threads. Non-isolated pages use one thread. Keep these headers on the application and its worker assets when hosting elsewhere. The local server retains its existing recording and transcription path.
+
+The browser checks for speech after 1.2 seconds and streams provisional words while decoding. Silent frames alone do not start a preview. Preparation uses synthetic silence to initialize the worker without requesting the microphone. The prepared worker expires after 90 seconds of inactivity. Only the complete MediaRecorder file is used for final decoding.
+
+A desktop Edge run with a simulated microphone replayed the same Spanish and English fixtures used in the previous test. Times start at the record button except for preparation, which was measured separately. Results vary with CPU, network, browser and cache state.
+
+| Recording | Previous first preview | Optional preparation | First word when prepared | Wait after stopping |
+| --- | ---: | ---: | ---: | ---: |
+| Spanish | 11.3 s | 8.0 s | 2.4 s | 9.0 s |
+| English | 10.0 s | 5.5 s | 2.3 s | 7.0 s |
+
+Final transcripts matched the preceding deployment character for character when given the same WebM files. The English recording still lacked a month and its date stayed pending. Preparation moves startup work before recording. The end-of-recording pass still covers the full file and was slower in this sample.
+
+#### Previous browser baseline
 
 A comparison on one Windows laptop in Edge used the same two synthetic recordings for both builds. A simulated microphone replayed each fixture in real time. The previous build then transcribed the exact WebM files from those sessions. Times include processing and any model loading during the measured interval, excluding manual interaction.
 

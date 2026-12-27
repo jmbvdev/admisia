@@ -1,4 +1,4 @@
-import { browserDictation } from './browserSpeech'
+import { browserDictation, speechEngine } from './browserSpeech'
 import { useLanguage } from './useLanguage'
 import { liveDictation } from './dictation'
 import { useEffect, useRef, useState } from 'react'
@@ -27,6 +27,43 @@ export function Microphone({
   const [error, setError] = useState('')
 
   const [partial, setPartial] = useState('')
+  const [warm, setWarm] = useState<'idle' | 'loading' | 'ready'>('idle')
+  const prepared = useRef<ReturnType<typeof speechEngine> | null>(null)
+  const expiry = useRef<number | undefined>(undefined)
+  function takePrepared() {
+    window.clearTimeout(expiry.current)
+    const engine = prepared.current
+    prepared.current = null
+    return engine ?? undefined
+  }
+  const canPrepare = browser && !hasFile && !disabled
+  if (!canPrepare && warm !== 'idle') setWarm('idle')
+  useEffect(() => {
+    if (!canPrepare) takePrepared()?.close()
+  }, [canPrepare])
+  async function prepare() {
+    setError('')
+    setWarm('loading')
+    let engine: ReturnType<typeof speechEngine> | undefined
+    try {
+      engine = speechEngine(language, AbortSignal.timeout(600000))
+      prepared.current = engine
+      await engine.prepare()
+      if (prepared.current !== engine) return
+      setWarm('ready')
+      expiry.current = window.setTimeout(() => {
+        takePrepared()?.close()
+        setWarm('idle')
+      }, 90000)
+    } catch {
+      if (!active.current || (engine && prepared.current !== engine)) return
+      takePrepared()?.close()
+      setWarm('idle')
+      setError(
+        'No se pudo cargar el modelo de voz. Comprueba la conexión o usa una nota.',
+      )
+    }
+  }
   const session = useRef<
     { cancel: () => void; finish: (file: File) => Promise<string> } | undefined
   >(undefined)
@@ -35,6 +72,7 @@ export function Microphone({
     active.current = true
     return () => {
       active.current = false
+      takePrepared()?.close()
       session.current?.cancel()
       const r = recorder.current
       if (r) {
@@ -72,11 +110,11 @@ export function Microphone({
       }
       setPartial('')
       if (live || browser) {
-        const startPreview = browser ? browserDictation : liveDictation
-        session.current = await startPreview(
-          stream,
-          setPartial,
-          language,
+        setWarm('idle')
+        session.current = await (
+          browser
+            ? browserDictation(stream, setPartial, language, takePrepared())
+            : liveDictation(stream, setPartial, language)
         ).catch(() => undefined)
         if (!active.current) {
           session.current?.cancel()
@@ -138,51 +176,64 @@ export function Microphone({
     }
   }
   return (
-    <div className="mic">
-      <button
-        type="button"
-        className={state === 'recording' ? 'stop' : 'primary'}
-        disabled={disabled || state === 'asking'}
-        onClick={() =>
-          state === 'finishing'
-            ? session.current?.cancel()
-            : state === 'recording'
-              ? recorder.current?.stop()
-              : void start()
-        }
-      >
-        {state === 'finishing' ? (
-          t('Cancelar transcripción')
-        ) : state === 'recording' ? (
-          <>
-            <Square /> {t('Detener ·')} {seconds} s
-          </>
-        ) : (
-          <>
-            <Mic />
-            {state === 'asking'
-              ? t('Esperando permiso…')
-              : hasFile
-                ? t('Volver a grabar')
-                : t('Grabar dictado')}
-          </>
-        )}
-      </button>
+    <>
+      <div className="mic">
+        <button
+          type="button"
+          className={state === 'recording' ? 'stop' : 'primary'}
+          disabled={disabled || state === 'asking'}
+          onClick={() =>
+            state === 'finishing'
+              ? session.current?.cancel()
+              : state === 'recording'
+                ? recorder.current?.stop()
+                : void start()
+          }
+        >
+          {state === 'finishing' ? (
+            t('Cancelar transcripción')
+          ) : state === 'recording' ? (
+            <>
+              <Square /> {t('Detener ·')} {seconds} s
+            </>
+          ) : (
+            <>
+              <Mic />
+              {state === 'asking'
+                ? t('Esperando permiso…')
+                : hasFile
+                  ? t('Volver a grabar')
+                  : t('Grabar dictado')}
+            </>
+          )}
+        </button>
 
-      {state === 'recording' && (live || browser) && (
-        <p role="status">
-          {partial
-            ? t('Avance provisional · ') + partial
-            : t('Dicta con pausas. El texto aparecerá por bloques.')}
-        </p>
+        {state === 'recording' && (live || browser) && (
+          <p role="status">
+            {partial
+              ? t('Avance provisional · ') + partial
+              : t('Dicta con pausas. El texto aparecerá por bloques.')}
+          </p>
+        )}
+        {state === 'finishing' && (
+          <p role="status">
+            {t('Completando la transcripción…')}{' '}
+            {browser && partial && t('Avance provisional · ') + partial}
+          </p>
+        )}
+        {error && <p role="alert">{t(error)}</p>}
+      </div>
+      {canPrepare && state === 'idle' && (
+        <div className="prepareSpeech" role="status">
+          {warm === 'idle' ? (
+            <button type="button" onClick={prepare}>
+              {t('Preparar dictado')}
+            </button>
+          ) : (
+            t(warm === 'ready' ? 'Listo para dictar' : 'Preparando dictado…')
+          )}
+        </div>
       )}
-      {state === 'finishing' && (
-        <p role="status">
-          {t('Completando la transcripción…')}{' '}
-          {browser && partial && t('Avance provisional · ') + partial}
-        </p>
-      )}
-      {error && <p role="alert">{t(error)}</p>}
-    </div>
+    </>
   )
 }
