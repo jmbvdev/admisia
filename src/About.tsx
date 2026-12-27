@@ -22,24 +22,33 @@ export function About() {
         <img src="/favicon.svg" alt="" width="40" height="40" />
         <h2 id="story-title">Por qué creé Admisia</h2>
         <p>
-          Mi experiencia en entornos médicos me llevó a pensar en una tarea
-          cotidiana de admisiones. ¿Cómo pasar de una nota, una papeleta o un
-          dictado a un registro sin perder una corrección por el camino?
+          En mi trabajo en entornos médicos vi cuánto tiempo lleva rellenar
+          papeletas a mano, cita tras cita. Creé Admisia para que el médico
+          pueda dedicar menos tiempo a copiar datos y más a atender a sus
+          pacientes.
         </p>
         <figure>
-          <figcaption>Del dictado de ejemplo</figcaption>
-          <q>Perdón, corrijo la cita de Marta Ruiz. Es el 15 de mayo de 2026, no el 18.</q>
+          <figcaption>Tres formas de crear una papeleta</figcaption>
+          <ul>
+            <li><strong>Dicta</strong> una o varias citas con el micrófono.</li>
+            <li><strong>Sube una foto</strong> de una papeleta en papel.</li>
+            <li><strong>Escribe o pega</strong> una nota con los datos de la cita.</li>
+          </ul>
         </figure>
         <p>
-          Diseñé Admisia para que quien registra la cita pueda ver la fecha
-          propuesta junto al fragmento que la justifica. Si falta un dato,
-          queda pendiente. Cada persona puede revisar y corregir el borrador
-          antes de guardarlo.
+          Admisia prepara un borrador por paciente con el nombre, la fecha,
+          el servicio y el motivo de la consulta. Si falta algún dato, lo marca
+          como pendiente para que puedas revisarlo antes de confirmar la cita.
         </p>
         <p>
-          Desarrollé este prototipo con React y TypeScript. La versión local
-          permite usar IA para transcribir y extraer datos. La demo pública
-          utiliza ejemplos ficticios y está pensada para tareas administrativas.
+          <strong>El informe se actualiza con cada cita que confirmas.</strong>{' '}
+          En Registros puedes consultar las citas sin fecha, filtrar por
+          servicio o estado y descargar la selección en CSV sin tener que
+          mantener otra hoja de cálculo.
+        </p>
+        <p>
+          La demo pública usa ejemplos ficticios. La versión local permite
+          procesar dictados, fotos y notas con IA en tu equipo.
         </p>
       </section>
       <section className="card contact" aria-labelledby="contact-title">
