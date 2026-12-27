@@ -1,3 +1,6 @@
+import { Camera } from './Camera'
+import { recognize } from './recognize'
+import { browserRows } from './browserRows'
 import { useLanguage } from './useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Upload, LoaderCircle, X } from 'lucide-react'
@@ -37,6 +40,8 @@ function Preview({ file, kind }: { file: File; kind: Kind }) {
   )
 }
 const steps: Record<string, string> = {
+  speechModel: 'Cargando el modelo de voz',
+  ocr: 'Leyendo la papeleta',
   prepare: 'Preparando la fuente',
   transcribe: 'Transcribiendo el audio',
   extract: 'Extrayendo pacientes',
@@ -88,7 +93,8 @@ export function Capture({
 
   const busy = !!stage && stage !== 'done'
   const remote = !ready && configured(kind)
-  const enabled = ready || remote
+  const browser = !ready && !remote && kind !== 'note'
+  const enabled = ready || remote || browser
   useEffect(() => () => request.current?.abort(), [])
   function record(value: boolean) {
     setRecording(value)
@@ -122,6 +128,18 @@ export function Capture({
         sourceFile = new File([blob], path, { type: blob.type })
       }
       if (sourceFile && sourceFile.size > 25000000) throw Error('size')
+      if (browser && sourceFile) {
+        const text =
+          !example && input?.transcript !== undefined
+            ? input.transcript.trim()
+            : await recognize(sourceFile, kind, language, signal, change)
+        signal.throwIfAborted()
+        if (!text) throw Error('empty')
+        setInput({ note, file: sourceFile, transcript: text })
+        load(text, browserRows(text, kind, language), 'En el navegador')
+        setStage('done')
+        return
+      }
       const extractor = ready ? device : remote ? gradio : local
       if (!ready) change('extract')
       const useDraft =
@@ -154,9 +172,13 @@ export function Capture({
           ? 'El motor está ocupado. Espera a que termine la otra extracción.'
           : code === 'duration' || code === 'size'
             ? 'Usa un archivo de hasta 25 MB y un audio de menos de 3 minutos.'
-            : enabled
-              ? 'No se pudo validar la extracción. Prueba con una fuente más clara o breve.'
-              : 'Revisa el formato y la fecha. Deja en blanco los campos desconocidos.',
+            : browser
+              ? code === 'speech'
+                ? 'No se pudo cargar el modelo de voz. Comprueba la conexión o usa una nota.'
+                : 'No se pudo leer la fuente. Prueba otra grabación o una foto más nítida.'
+              : enabled
+                ? 'No se pudo validar la extracción. Prueba con una fuente más clara o breve.'
+                : 'Revisa el formato y la fecha. Deja en blanco los campos desconocidos.',
       )
     } finally {
       if (!signal.aborted) {
@@ -202,7 +224,7 @@ export function Capture({
             </p>
           )}
         </>
-      ) : enabled ? (
+      ) : (
         <div className="inputs">
           {kind === 'audio' && (
             <Microphone
@@ -211,6 +233,16 @@ export function Capture({
               disabled={busy}
               onAudio={setFile}
               onRecording={record}
+            />
+          )}
+          {kind === 'slip' && (
+            <Camera
+              disabled={busy}
+              onPhoto={(photo) => {
+                setFile(photo)
+                setStage('')
+                setError('')
+              }}
             />
           )}
           <label className="upload">
@@ -231,17 +263,26 @@ export function Capture({
             />
           </label>
         </div>
-      ) : (
-        <p>
-          {t('Usa el ejemplo o instala la IA local para procesar archivos.')}
+      )}
+      {browser && !busy && !recording && !input?.transcript && (
+        <p className="browserHint">
+          {kind === 'audio'
+            ? t(
+                'Al terminar, pulsa Transcribir. La primera vez se descargan unos 100 MB. El audio se procesa aquí.',
+              )
+            : t(
+                'Usa una foto nítida con texto impreso. La imagen se procesa en tu dispositivo.',
+              )}
         </p>
       )}
       {file && !recording && (
         <>
           <Preview file={file} kind={kind} />
-          {kind === 'audio' && input?.transcript !== undefined && (
+          {input?.transcript !== undefined && (
             <label>
-              {t('Transcripción revisable')}
+              {kind === 'audio'
+                ? t('Transcripción revisable')
+                : t('Texto reconocido')}
               <textarea
                 disabled={busy}
                 rows={5}
@@ -263,13 +304,23 @@ export function Capture({
           {(file || kind === 'note') && (
             <button
               className="primary capture"
-              disabled={recording || (kind === 'note' && !note.trim())}
+              disabled={
+                recording ||
+                (kind === 'note' && !note.trim()) ||
+                (browser &&
+                  input?.transcript !== undefined &&
+                  !input.transcript.trim())
+              }
               onClick={() => run()}
             >
-              {t('Extraer pacientes')}
+              {browser && input?.transcript === undefined
+                ? kind === 'audio'
+                  ? t('Transcribir')
+                  : t('Leer papeleta')
+                : t('Extraer pacientes')}
             </button>
           )}
-          {enabled && !recording && (
+          {enabled && !recording && !file && (
             <button className="sampleRun" onClick={() => run(true)}>
               {t('Procesar ejemplo con IA')}
             </button>
@@ -277,7 +328,11 @@ export function Capture({
         </>
       )}
       {stage === 'done' && (
-        <p role="status">{t('Extracción lista para revisar.')}</p>
+        <p role="status">
+          {browser
+            ? t('Revisa el texto y los campos propuestos antes de confirmar.')
+            : t('Extracción lista para revisar.')}
+        </p>
       )}
       {error && <p role="alert">{t(error)}</p>}
     </div>

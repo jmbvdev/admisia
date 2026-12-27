@@ -1,3 +1,5 @@
+import { recognize } from './recognize'
+import { browserRows } from './browserRows'
 import { useLanguage } from './useLanguage'
 import { device } from './device'
 import { useEffect, useRef, useState } from 'react'
@@ -38,13 +40,25 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
         kind !== 'note'
           ? await (await fetch('/' + path, { signal })).blob()
           : null
-      const { rows } = await (ready ? device : gradio).extract({
-        kind,
-        language,
-        signal,
-        text: kind === 'note' ? sampleText('note', language) : '',
-        file: blob ? new File([blob], path, { type: blob.type }) : undefined,
-      })
+      const file = blob
+        ? new File([blob], path, { type: blob.type })
+        : undefined
+      const rows =
+        !ready && !configured(kind) && kind !== 'note' && file
+          ? browserRows(
+              await recognize(file, kind, language, signal, () => {}),
+              kind,
+              language,
+            )
+          : (
+              await (ready ? device : gradio).extract({
+                kind,
+                language,
+                signal,
+                text: kind === 'note' ? sampleText('note', language) : '',
+                file,
+              })
+            ).rows
       signal.throwIfAborted()
       const m = evaluate(reference(kind, language), rows)
       result = {
@@ -63,19 +77,21 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
     setScores((prev) => ({ ...prev, [kind]: result }))
     setBusy(false)
   }
-  const enabled = ready ? kinds : kinds.filter(configured)
+  const enabled = ready
+    ? kinds
+    : kinds.filter((k) => k !== 'note' || configured(k))
   return (
     <>
       <h2>{t('Modelos en vivo')}</h2>
       <p>
         {ready
           ? t('Cada prueba procesa el ejemplo desde cero en este equipo.')
-          : enabled.length
+          : enabled.some(configured)
             ? t(
                 'Cada prueba envía el ejemplo ficticio al servicio público configurado.',
               )
             : t(
-                'Sin mediciones verificadas. Los ejemplos locales no miden la precisión de los modelos.',
+                'Voz y lectura de imágenes en el navegador con extracción por reglas. La primera prueba de voz descarga unos 100 MB.',
               )}
       </p>
       {enabled.map((kind) => (
@@ -84,7 +100,7 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
             {t('Medir ·')} {t(samples[kind].label)}
           </button>
           <p role="status">{describe(scores[kind])}</p>
-          {busy && scores[kind] === 'Procesando…' && ready && (
+          {busy && scores[kind] === 'Procesando…' && (
             <button onClick={() => request.current?.abort()}>
               {t('Cancelar medición')}
             </button>

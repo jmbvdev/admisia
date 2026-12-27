@@ -68,7 +68,7 @@ export function About() {
         </p>
         <p>
           {t(
-            'La demo pública usa ejemplos ficticios. La versión local permite procesar dictados, fotos y notas con IA en tu equipo.',
+            'Puedes grabar un dictado o fotografiar una papeleta impresa y revisar los datos en tu navegador. Usa solo información ficticia.',
           )}
         </p>
       </section>

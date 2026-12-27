@@ -15,6 +15,16 @@ npm run dev
 
 Open the URL Vite prints. No account, microphone, API token or inference service is required. Run `npm test`, `npm run lint` and `npm run build` for the domain tests, lint and TypeScript/production build. Use `npm run preview` to serve the build.
 
+## Browser capture on static hosting
+
+Serve the build over HTTPS or localhost. No installation, account, API key or paid inference service is required. The sample player and deterministic examples do not download speech weights. Select ES or EN before recording. Use fictional data only.
+
+- Audio: record with the microphone or select a file (up to 25 MB, under three minutes), then select Transcribe. A dedicated worker runs the multilingual Whisper Base Q8 model after recording stops. The first request needs internet access and roughly 100 MB for weights, runtime and configuration. Weights are fetched from the pinned onnx-community/whisper-base repository on Hugging Face and cached where supported. No audio is sent to the model host. Allow more time on slower devices.
+- Slip: grant camera permission, capture the whole printed slip or upload an image, then select Read slip. Tesseract.js uses local English or Spanish recognition assets. Avoid glare, skew, handwriting and low contrast. Camera and microphone access depend on browser support and permissions.
+- Review the recognized text and proposed rows. The browser uses conservative rules for common department names, labelled fields, explicit dates and reasons. Dictate a separate sentence for each appointment, for example “Eva Flores, para Neurología el 11 de junio de 2027 por control.” For photos, use printed labels such as Patient, Date, Department and Reason. One appointment per slip is supported. Unrecognized fields may be missing or wrong. Correct the text and extract again or edit individual rows before saving.
+- The Evaluation view separates deterministic examples from measured recognition runs. In one desktop Edge static-build check, both printed slips matched 4/4 fields, English dictation matched 11/11 and Spanish dictation matched 10/11 (one incorrect reason). Both missing dates stayed pending. These are small fixture checks, not a general accuracy estimate.
+- Vite prepares same-origin WASM and OCR assets from locked dependencies. The optional local server takes precedence and retains live speech previews. Configured remote adapters take precedence over browser processing and send input to the configured service with an on-screen notice.
+
 ## Two-minute walkthrough
 
 1. Play the Spanish audio. The WAV was synthesized offline with Windows Helena. The transcript was prepared manually with normalized dates. Compare Marta's correction from May 18 to May 15 with the proposed date. Javier has no known date. Switch to EN to play the English recording synthesized offline with Windows Zira. Alice Smith has a corrected date and James Wilson has no date.
@@ -34,7 +44,7 @@ Run `npm run ai:setup` once from PowerShell 7 on a new machine. The installer us
 - The Vite middleware runs one request at a time locally, launches a loopback model server with a random key and deletes temporary WAV files. Local mode uses no remote inference. This is a localhost development tool. Keep it off public interfaces.
 - Choose **Audio → Grabar dictado**. Grant microphone permission, stop, listen, then press **Extraer pacientes**. Use recordings under three minutes. Use **Papeleta** or **Nota** for the other inputs. Each source panel also offers **Procesar ejemplo con IA**. Processing may take several minutes on CPU.
 - **Evaluación** runs real models on demand and shows elapsed time and scores separately from fixtures. Normalization converts DD/MM/YYYY to ISO and capitalizes the first letter of department and reason. Labels are compared after normalization and before editing. The examples are a smoke test, not a population accuracy estimate.
-- Use the source tabs and the reset control to return to the deterministic demo. A static deployment has no local inference server. It retains all three demos. A configured public Gradio service is used only when the local installation is unavailable, with notice in the input dialog.
+- Use the source tabs and the reset control to return to the deterministic demo. A static deployment retains all three demos and offers in-browser dictation and printed slip recognition. A configured public Gradio service is used only when the local installation is unavailable, with notice in the input dialog.
 
 ### NVIDIA acceleration and progressive dictation
 

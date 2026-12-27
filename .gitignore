@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .local-ai/
+
+# Browser inference runtime copied from locked npm dependencies by Vite
+/public/inference/

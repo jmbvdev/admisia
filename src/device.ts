@@ -2,14 +2,14 @@ import type { Language } from './locale'
 import { encodeWave } from './waveform'
 import { validate, type Extractor } from './domain'
 import { z } from 'zod'
-async function wav(file: File) {
+export async function audioSamples(file: File) {
   const context = new OfflineAudioContext(1, 1, 16000)
   const buffer = await context.decodeAudioData(await file.arrayBuffer())
   if (buffer.duration > 180) throw Error('duration')
   const data = buffer.getChannelData(0)
-  return encodeWave(data)
+  return data
 }
-async function png(file: File) {
+export async function png(file: File) {
   const image = await createImageBitmap(file)
   const ratio = Math.min(1, 1200 / Math.max(image.width, image.height))
   const canvas = document.createElement('canvas')
@@ -86,7 +86,7 @@ export const device: Extractor = {
       kind === 'note'
         ? text
         : kind === 'audio'
-          ? await wav(file!)
+          ? encodeWave(await audioSamples(file!))
           : await png(file!)
     const response = await fetch('/api/local/' + kind, {
       method: 'POST',
