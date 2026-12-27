@@ -229,6 +229,7 @@ export function Capture({
           {kind === 'audio' && (
             <Microphone
               live={ready}
+              browser={browser}
               hasFile={!!file}
               disabled={busy}
               onAudio={setFile}
@@ -268,7 +269,7 @@ export function Capture({
         <p className="browserHint">
           {kind === 'audio'
             ? t(
-                'Al terminar, pulsa Transcribir. La primera vez se descargan unos 100 MB. El audio se procesa aquí.',
+                'Verás avances al hablar. Al parar, se revisa el audio completo en tu dispositivo. Primera descarga de unos 100 MB.',
               )
             : t(
                 'Usa una foto nítida con texto impreso. La imagen se procesa en tu dispositivo.',

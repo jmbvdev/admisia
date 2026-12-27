@@ -1,0 +1,104 @@
+import type { Language } from './locale'
+import { audioSamples } from './device'
+import { liveDictation } from './dictation'
+
+// One engine per recording. Model loading starts after microphone permission.
+// Only one request runs at a time, so previews and final decoding share memory.
+export function speechEngine(
+  language: Language,
+  signal: AbortSignal,
+  stage?: (stage: string) => void,
+) {
+  signal.throwIfAborted()
+  const worker = new Worker(new URL('./speech.worker.ts', import.meta.url), {
+    type: 'module',
+  })
+  const interrupt =
+    globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined'
+      ? new Int32Array(new SharedArrayBuffer(4))
+      : undefined
+  let pending:
+    | { resolve: (text: string) => void; reject: (reason: Error) => void }
+    | undefined
+  let closed = false
+  let finishing = false
+  let previous = Promise.resolve()
+  function close() {
+    if (closed) return
+    closed = true
+    signal.removeEventListener('abort', close)
+    worker.terminate()
+    pending?.reject(signal.reason ?? Error('speech'))
+    pending = undefined
+  }
+  signal.addEventListener('abort', close, { once: true })
+  worker.onerror = close
+  worker.onmessage = ({ data }) => {
+    if (data.stage) return stage?.(data.stage)
+    if (data.error) return close()
+    if (data.text?.trim()) pending?.resolve(data.text.trim())
+    else pending?.reject(Error('empty'))
+    pending = undefined
+  }
+  function run(audio: Float32Array, preview: boolean) {
+    const next = previous.then(() => {
+      if (closed || (finishing && preview)) throw Error('speech')
+      return new Promise<string>((resolve, reject) => {
+        pending = { resolve, reject }
+        worker.postMessage(
+          { language, audio, interrupt: preview ? interrupt : undefined },
+          [audio.buffer],
+        )
+      })
+    })
+    previous = next.then(
+      () => {},
+      () => {},
+    )
+    return next
+  }
+  return {
+    preview: (audio: Float32Array) => run(audio, true),
+    final(audio: Float32Array | Promise<Float32Array>) {
+      finishing = true
+      if (interrupt) Atomics.store(interrupt, 0, 1)
+      return Promise.resolve(audio).then((samples) => run(samples, false))
+    },
+    close,
+  }
+}
+
+export async function browserDictation(
+  stream: MediaStream,
+  update: (value: string) => void,
+  language: Language,
+) {
+  const controller = new AbortController()
+  const engine = speechEngine(
+    language,
+    AbortSignal.any([controller.signal, AbortSignal.timeout(420000)]),
+  )
+  // Recording still works without AudioWorklet. The final pass uses MediaRecorder.
+  const tap = await liveDictation(
+    stream,
+    update,
+    language,
+    engine.preview,
+  ).catch(() => undefined)
+  return {
+    cancel() {
+      controller.abort()
+      tap?.cancel()
+    },
+    async finish(file: File) {
+      tap?.cancel()
+      try {
+        return await engine.final(audioSamples(file))
+      } catch {
+        return ''
+      } finally {
+        engine.close()
+      }
+    },
+  }
+}

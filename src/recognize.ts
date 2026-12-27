@@ -1,3 +1,4 @@
+import { speechEngine } from './browserSpeech'
 import { audioSamples, png } from './device'
 import type { Language } from './locale'
 
@@ -14,24 +15,11 @@ export async function recognize(
     const audio = await audioSamples(file)
     stop.throwIfAborted()
     stage('speechModel')
-    const worker = new Worker(new URL('./speech.worker.ts', import.meta.url), {
-      type: 'module',
-    })
+    const engine = speechEngine(language, stop, stage)
     try {
-      return await new Promise<string>((resolve, reject) => {
-        stop.addEventListener('abort', () => reject(stop.reason), {
-          once: true,
-        })
-        worker.onerror = () => reject(Error('speech'))
-        worker.onmessage = ({ data }) => {
-          if (data.stage) stage(data.stage)
-          else if (data.text?.trim()) resolve(data.text.trim())
-          else reject(Error(data.error ? 'speech' : 'empty'))
-        }
-        worker.postMessage({ audio, language }, [audio.buffer])
-      })
+      return await engine.final(audio)
     } finally {
-      worker.terminate()
+      engine.close()
     }
   }
   stage('ocr')

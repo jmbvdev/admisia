@@ -60,6 +60,7 @@ export async function liveDictation(
   stream: MediaStream,
   update: (value: string) => void,
   language: Language,
+  previewSegment?: (audio: Float32Array) => Promise<string>,
 ) {
   const context = new AudioContext({ sampleRate: rate })
   const controller = new AbortController()
@@ -76,11 +77,9 @@ export async function liveDictation(
     queue = queue
       .then(async () => {
         if (failed) return
-        const words = await transcribeSegment(
-          chunk,
-          controller.signal,
-          language,
-        )
+        const words = await (previewSegment
+          ? previewSegment(chunk)
+          : transcribeSegment(chunk, controller.signal, language))
         const result = (transcript + ' ' + words).trim()
         if (!preview) transcript = result
         if (!controller.signal.aborted) update(result)
@@ -117,10 +116,10 @@ export async function liveDictation(
       if (complete) {
         schedule(complete)
         pendingSamples = 0
-        previewAt = rate * 14
+        previewAt = rate * (previewSegment ? 6 : 14)
       } else if (!queued && pendingSamples >= previewAt) {
         schedule(parts.snapshot(), true)
-        previewAt += rate * 15
+        previewAt += rate * (previewSegment ? 8 : 15)
       }
     }
     node.onprocessorerror = () => {
@@ -128,7 +127,10 @@ export async function liveDictation(
       drained.resolve()
     }
     input.connect(node).connect(context.destination)
+    let closed = false
     function close() {
+      if (closed) return
+      closed = true
       node.port.close()
       input.disconnect()
       node.disconnect()

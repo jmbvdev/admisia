@@ -125,7 +125,8 @@ nav button,
   background: #f1f5f9;
 }
 .mic:has(audio),
-.mic:has(.stop) {
+.mic:has(.stop),
+.mic:has([role='status']) {
   flex-basis: 100%;
 }
 .captureBox label,
