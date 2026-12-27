@@ -151,9 +151,6 @@ nav [aria-current] {
 .actions {
   justify-content: space-between;
 }
-.heading {
-  margin: 34px 0 26px;
-}
 h1 {
   font-size: 29px;
   font-weight: 680;
@@ -576,9 +573,6 @@ th button {
     max-height: 210px;
     overflow: auto;
   }
-  .heading {
-    margin: 22px 0;
-  }
   nav {
     gap: 0;
   }
@@ -601,10 +595,6 @@ th button {
   }
   .account span {
     display: flex;
-  }
-  .heading {
-    align-items: flex-start;
-    flex-direction: column;
   }
   h1 {
     font-size: 24px;
