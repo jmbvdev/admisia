@@ -1,3 +1,4 @@
+import type { Language } from './locale'
 import { useState, useEffect, type ReactNode } from 'react'
 import { preferenceKey, readLanguage } from './locale'
 import { LanguageContext, useLanguage } from './useLanguage'
@@ -22,7 +23,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function LanguageSwitch() {
+export function LanguageSwitch({
+  disabled,
+  onChange,
+}: {
+  disabled: boolean
+  onChange: (language: Language) => void
+}) {
   const { language, setLanguage, t } = useLanguage()
   return (
     <div className="languageSwitch" role="group" aria-label={t('Idioma')}>
@@ -36,7 +43,13 @@ export function LanguageSwitch() {
             aria-pressed={language === code}
             title={name}
             aria-label={name}
-            onClick={() => setLanguage(code)}
+            disabled={disabled}
+            onClick={() => {
+              if (code !== language) {
+                onChange(code)
+                setLanguage(code)
+              }
+            }}
           >
             {code.toUpperCase()}
           </button>

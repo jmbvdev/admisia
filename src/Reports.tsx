@@ -125,7 +125,7 @@ export function Records({ rows }: { rows: Saved[] }) {
 }
 
 export function Evaluation({ ready }: { ready: boolean }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   return (
     <section className="card report">
       <h2>{t('Ejemplos locales · Sin inferencia')}</h2>
@@ -151,7 +151,7 @@ export function Evaluation({ ready }: { ready: boolean }) {
           </thead>
           <tbody>
             {kinds.map((k) => {
-              const m = evaluate(reference(k), demo(k))
+              const m = evaluate(reference(k, language), demo(k, language))
               return (
                 <tr key={k}>
                   <td>{t(samples[k].label)}</td>
@@ -167,7 +167,7 @@ export function Evaluation({ ready }: { ready: boolean }) {
           </tbody>
         </table>
       </div>
-      <LiveEvaluation ready={ready} />
+      <LiveEvaluation key={language} ready={ready} />
     </section>
   )
 }

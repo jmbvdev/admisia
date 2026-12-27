@@ -9,7 +9,15 @@
     import { liveDictation } from './src/dictation.ts'
     import { device } from './src/device.ts'
     import { evaluate } from './src/domain.ts'
-    import { reference } from './src/samples.ts'
+    import { readLanguage } from './src/locale.ts'
+    import { reference, samplePath } from './src/samples.ts'
+    const language = readLanguage()
+    const en = language === 'en'
+    document.documentElement.lang = language
+    if (en) {
+      document.title = 'admisia.ai · Dictation test'
+      document.querySelector('button').textContent = 'Start local test'
+    }
     const out = document.querySelector('pre')
     const log = (msg) => (out.textContent += msg + '\n')
     document.querySelector('button').onclick = async () => {
@@ -18,27 +26,34 @@
         const ctx = new AudioContext()
         await ctx.resume()
         const audio = await ctx.decodeAudioData(
-          await (await fetch('/dictado.wav')).arrayBuffer(),
+          await (
+            await fetch('/' + samplePath('audio', language))
+          ).arrayBuffer(),
         )
         const dest = ctx.createMediaStreamDestination()
         const player = ctx.createBufferSource()
         player.buffer = audio
         player.connect(dest)
-        const stream = await liveDictation(dest.stream, (t) =>
-          log(((performance.now() - start) / 1000).toFixed(2) + ' ' + t),
+        const stream = await liveDictation(
+          dest.stream,
+          (t) => log(((performance.now() - start) / 1000).toFixed(2) + ' ' + t),
+          language,
         )
         const start = performance.now()
         player.start()
         await new Promise((done) => (player.onended = done))
         const stop = performance.now()
-        log('Fin del audio ' + (stop - start) / 1000)
+        log((en ? 'Audio ended ' : 'Fin del audio ') + (stop - start) / 1000)
         const text = await stream.finish()
-        log('Transcripción final ' + (performance.now() - stop) / 1000)
+        log(
+          (en ? 'Final transcript ' : 'Transcripción final ') +
+            (performance.now() - stop) / 1000,
+        )
         await ctx.close()
-        if (!text) throw Error('Sin texto')
-        const { rows } = await device.extract({ kind: 'note', text })
-        log('Espera ' + (performance.now() - stop) / 1000)
-        log(JSON.stringify(evaluate(reference('audio'), rows)))
+        if (!text) throw Error(en ? 'Empty transcript' : 'Sin texto')
+        const { rows } = await device.extract({ kind: 'note', text, language })
+        log((en ? 'Wait ' : 'Espera ') + (performance.now() - stop) / 1000)
+        log(JSON.stringify(evaluate(reference('audio', language), rows)))
         log(JSON.stringify(rows))
       } catch (e) {
         log('Error ' + e.message)

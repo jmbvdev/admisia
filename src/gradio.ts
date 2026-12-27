@@ -1,3 +1,4 @@
+import type { Language } from './locale'
 import { z } from 'zod'
 import { validate, type Extractor, type Kind } from './domain'
 
@@ -10,7 +11,7 @@ const endpoints = {
 export function configured(kind: Kind) {
   return Boolean(endpoints[kind][0] && (kind !== 'audio' || endpoints.note[0]))
 }
-async function request(kind: Kind, input: string | File) {
+async function request(kind: Kind, input: string | File, language: Language) {
   const [space, path] = endpoints[kind]
   if (!space || !/^[-\w]+\/[-.\w]+$/.test(space))
     throw Error('Invalid public Space ID')
@@ -19,6 +20,7 @@ async function request(kind: Kind, input: string | File) {
   try {
     const result = await client.predict(path, [
       typeof input === 'string' ? input : handle_file(input),
+      ...(env.VITE_GRADIO_LANGUAGE_INPUT === 'true' ? [language] : []),
     ])
     const [value] = z.array(z.unknown()).parse(result.data)
     return value
@@ -27,21 +29,27 @@ async function request(kind: Kind, input: string | File) {
   }
 }
 export const gradio: Extractor = {
-  async extract({ kind, file, text }) {
+  async extract({ kind, file, text, language = 'es' }) {
     if (!configured(kind)) throw Error('Missing configuration')
     if (kind === 'slip' && file) {
       const output = z
         .object({ text: z.string().min(1), rows: z.unknown() })
-        .parse(await request(kind, file))
-      return { text: output.text, rows: validate(output.rows, output.text) }
+        .parse(await request(kind, file, language))
+      return {
+        text: output.text,
+        rows: validate(output.rows, output.text, language),
+      }
     }
     if (kind === 'audio' && file)
       text = z
         .string()
         .trim()
         .min(1)
-        .parse(await request(kind, file))
+        .parse(await request(kind, file, language))
     if (!text.trim()) throw Error('Missing source')
-    return { text, rows: validate(await request('note', text), text) }
+    return {
+      text,
+      rows: validate(await request('note', text, language), text, language),
+    }
   },
 }

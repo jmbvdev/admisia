@@ -1,3 +1,4 @@
+import type { Language } from './locale'
 import { encodeWave } from './waveform'
 
 const rate = 16000
@@ -41,10 +42,11 @@ export class SpeechSegments {
 export async function transcribeSegment(
   samples: Float32Array,
   signal: AbortSignal,
+  language: Language = 'es',
 ) {
   const response = await fetch('/api/local/transcribe', {
     method: 'POST',
-    headers: { 'X-Admisia': 'local' },
+    headers: { 'X-Admisia': 'local', 'X-Admisia-Language': language },
     signal,
     body: encodeWave(samples),
   })
@@ -57,6 +59,7 @@ export async function transcribeSegment(
 export async function liveDictation(
   stream: MediaStream,
   update: (value: string) => void,
+  language: Language,
 ) {
   const context = new AudioContext({ sampleRate: rate })
   const controller = new AbortController()
@@ -73,7 +76,11 @@ export async function liveDictation(
     queue = queue
       .then(async () => {
         if (failed) return
-        const words = await transcribeSegment(chunk, controller.signal)
+        const words = await transcribeSegment(
+          chunk,
+          controller.signal,
+          language,
+        )
         const result = (transcript + ' ' + words).trim()
         if (!preview) transcript = result
         if (!controller.signal.aborted) update(result)

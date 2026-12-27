@@ -2,7 +2,7 @@ import { useLanguage } from './useLanguage'
 import { device } from './device'
 import { useEffect, useRef, useState } from 'react'
 import { configured, gradio } from './gradio'
-import { kinds, reference, samples } from './samples'
+import { kinds, reference, samples, samplePath, sampleText } from './samples'
 import { evaluate, type Kind } from './domain'
 
 type Score =
@@ -11,7 +11,7 @@ type Score =
   | { code: string }
 
 export function LiveEvaluation({ ready }: { ready: boolean }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const [scores, setScores] = useState<Partial<Record<Kind, Score>>>({})
   const [busy, setBusy] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -33,19 +33,20 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
     setScores((prev) => ({ ...prev, [kind]: 'Procesando…' }))
     let result: Score
     try {
-      const path = kind === 'audio' ? 'dictado.wav' : 'papeleta.png'
+      const path = kind === 'note' ? '' : samplePath(kind, language)
       const blob =
         kind !== 'note'
           ? await (await fetch('/' + path, { signal })).blob()
           : null
       const { rows } = await (ready ? device : gradio).extract({
         kind,
+        language,
         signal,
-        text: kind === 'note' ? samples.note.text : '',
+        text: kind === 'note' ? sampleText('note', language) : '',
         file: blob ? new File([blob], path, { type: blob.type }) : undefined,
       })
       signal.throwIfAborted()
-      const m = evaluate(reference(kind), rows)
+      const m = evaluate(reference(kind, language), rows)
       result = {
         seconds: Math.round((performance.now() - start) / 1000),
         metrics: m,

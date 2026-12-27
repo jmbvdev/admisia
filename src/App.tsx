@@ -2,6 +2,7 @@ import { LanguageSwitch } from './language'
 import { useLanguage } from './useLanguage'
 import {
   restore,
+  localizeExamples,
   example,
   draftKey,
   evidence,
@@ -93,7 +94,7 @@ function App() {
       .catch(() => setReady(false))
   }, [])
   const [page, setPage] = useState(0)
-  const [session, setSession] = useState(restore)
+  const [session, setSession] = useState(() => restore(language))
   const [unsynced, setUnsynced] = useState(false)
   const [inputs, setInputs] = useState<
     Partial<Record<Kind, { file?: File; note: string }>>
@@ -151,7 +152,7 @@ function App() {
     if (await canReplace(true)) {
       setInput({ note: '' })
       setResetKey((k) => k + 1)
-      update(example(kind))
+      update(example(kind, language))
       clearView()
     }
   }
@@ -264,7 +265,14 @@ function App() {
               </button>
             ))}
           </nav>
-          <LanguageSwitch />
+          <LanguageSwitch
+            disabled={locked}
+            onChange={(next) => {
+              const localized = localizeExamples(session, next)
+              if (localized[kind] !== draft) clearView()
+              setSession(localized)
+            }}
+          />
           <div className="engine" data-ready={ready}>
             <Cpu />
             {ready ? t('IA disponible') : t('Solo demo')}
@@ -429,7 +437,7 @@ function App() {
                     )
                     const corrected =
                       !!original[i].date &&
-                      /corrijo|rectifico|corrección/i.test(
+                      /corrijo|rectifico|corrección|correction|correct date/i.test(
                         evidence(text, original[i]),
                       )
                     return (
