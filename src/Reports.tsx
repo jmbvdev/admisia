@@ -129,12 +129,18 @@ export function Evaluation({ ready }: { ready: boolean }) {
         mención. Los campos ambiguos se cuentan aparte.
       </p>
       <div className="scroll">
-        <table>
+        <table className="evaluationTable">
           <thead>
             <tr>
-              <th>Fuente</th>
-              <th>Coincidencias exactas</th>
-              <th>Ambiguos pendientes</th>
+              <th scope="col">Fuente</th>
+              <th scope="col" aria-label="Coincidencias exactas">
+                <span>Coincidencias exactas</span>
+                <span className="compactLabel">Aciertos</span>
+              </th>
+              <th scope="col" aria-label="Ambiguos pendientes">
+                <span>Ambiguos pendientes</span>
+                <span className="compactLabel">Pendientes</span>
+              </th>
             </tr>
           </thead>
           <tbody>

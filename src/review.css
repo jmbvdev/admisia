@@ -338,6 +338,27 @@ blockquote {
 html {
   scroll-padding-bottom: 110px;
 }
+/* Reserve space only when the host injects its fixed lower-right badge. */
+@media (width >= 691px) {
+  body:has(#nl-badge-frame) .actions {
+    padding-right: 210px;
+  }
+}
+@media (width < 691px) {
+  html:has(#nl-badge-frame) {
+    --badge-space: 64px;
+    scroll-padding-bottom: calc(110px + var(--badge-space));
+  }
+  body:has(#nl-badge-frame) main.wrap {
+    padding-bottom: calc(100px + var(--badge-space) + env(safe-area-inset-bottom));
+  }
+  body:has(#nl-badge-frame) .actions {
+    padding-bottom: calc(10px + var(--badge-space) + env(safe-area-inset-bottom));
+  }
+}
+.evaluationTable .compactLabel {
+  display: none;
+}
 @media (min-width: 881px) {
   .workspace aside {
     position: sticky;
@@ -617,6 +638,17 @@ html {
   .report th {
     padding: 8px;
     overflow-wrap: anywhere;
+  }
+  .evaluationTable :is(th, td) {
+    padding-inline: 5px;
+    overflow-wrap: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .evaluationTable th span:first-child {
+    display: none;
+  }
+  .evaluationTable .compactLabel {
+    display: inline;
   }
   .report table:has([aria-sort]),
   .report table:has([aria-sort]) :is(thead, tbody, tr) {

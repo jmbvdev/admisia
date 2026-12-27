@@ -263,14 +263,12 @@ function App() {
             Admisiones <ChevronRight /> <h1>{current.name}</h1>
           </div>
           <div className="account">
-            <span>
-              <FlaskConical />
-              {page === 0
-                ? mode === 'Demo'
-                  ? 'Datos de ejemplo'
-                  : mode
-                : pages[page].name}
-            </span>
+            {page === 0 && (
+              <span>
+                <FlaskConical />
+                {mode === 'Demo' ? 'Datos de ejemplo' : mode}
+              </span>
+            )}
             <div className="today">
               <CalendarDays />
               {today.toLocaleDateString('es-ES', {
