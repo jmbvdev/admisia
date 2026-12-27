@@ -1,3 +1,4 @@
+import { useLanguage } from './useLanguage'
 import { Users, ChartNoAxesColumn, ChartPie, TriangleAlert } from 'lucide-react'
 import { complete, type Patient } from './domain'
 import type { Filter } from './review'
@@ -10,6 +11,7 @@ export function Summary({
   filter: Filter
   change: (f: Filter) => void
 }) {
+  const { t } = useLanguage()
   function control(key: Filter) {
     return { 'aria-pressed': filter === key, onClick: () => change(key) }
   }
@@ -17,7 +19,7 @@ export function Summary({
   const percent = rows.length ? Math.round((done / rows.length) * 100) : 0
   const services = new Map<string, number>()
   rows.forEach((r) => {
-    const key = r.department || 'Sin servicio'
+    const key = r.department || t('Sin servicio')
     services.set(key, (services.get(key) ?? 0) + 1)
   })
   return (
@@ -26,33 +28,35 @@ export function Summary({
         <section className="card total">
           <h2>
             <Users />
-            Pacientes en revisión
+            {t('Pacientes en revisión')}
           </h2>
           <div className="between">
-            <button {...control('Todos')} aria-label="Todos">
+            <button {...control('Todos')} aria-label={t('Todos')}>
               <b>{rows.length}</b>
             </button>
             <button {...control('Pendientes')} className="pending">
               <span>
                 <TriangleAlert />
                 {rows.length - done}{' '}
-                {rows.length - done === 1 ? 'pendiente' : 'pendientes'}
+                {rows.length - done === 1 ? t('pendiente') : t('pendientes')}
               </span>
             </button>
           </div>
           <div className="split">
             <button {...control('Con fecha')}>
-              Con fecha <strong>{rows.filter((r) => r.date).length}</strong>
+              {t('Con fecha')}{' '}
+              <strong>{rows.filter((r) => r.date).length}</strong>
             </button>
             <button {...control('Sin fecha')}>
-              Sin fecha <strong>{rows.filter((r) => !r.date).length}</strong>
+              {t('Sin fecha')}{' '}
+              <strong>{rows.filter((r) => !r.date).length}</strong>
             </button>
           </div>
         </section>
         <section className="card distribution">
           <h2>
             <ChartNoAxesColumn />
-            Pacientes por servicio
+            {t('Pacientes por servicio')}
           </h2>
           <div>
             {[...services].map(([label, n]) => (
@@ -61,25 +65,27 @@ export function Summary({
                 {...control(`Servicio: ${label}`)}
                 key={label}
               >
-                <span title={label}>{label}</span>
+                <span title={label === 'Sin servicio' ? t(label) : label}>
+                  {label === 'Sin servicio' ? t(label) : label}
+                </span>
                 <div>
                   <i style={{ width: (100 * n) / rows.length + '%' }} />
                 </div>
                 <b>{n}</b>
               </button>
             ))}
-            {!rows.length && <p>Sin citas en revisión</p>}
+            {!rows.length && <p>{t('Sin citas en revisión')}</p>}
           </div>
         </section>
         <section className="card gauge">
           <h2>
             <ChartPie />
-            Registros completos
+            {t('Registros completos')}
           </h2>
           <button
             className="dial"
             {...control('Completos')}
-            aria-label="Completos"
+            aria-label={t('Completos')}
           >
             <svg viewBox="0 0 220 112" aria-hidden="true">
               {Array.from({ length: 101 }, (_, i) => (
@@ -110,20 +116,20 @@ export function Summary({
             </b>
           </button>
           <p>
-            {done} de {rows.length} listos para confirmar
+            {done} {t('de')} {rows.length} {t('listos para confirmar')}
           </p>
         </section>
       </div>
       <label className="mobile-service">
-        Servicio
+        {t('Servicio')}
         <select
           value={filter.startsWith('Servicio: ') ? filter : 'Todos'}
           onChange={(event) => change(event.target.value as Filter)}
         >
-          <option value="Todos">Todos los servicios</option>
+          <option value="Todos">{t('Todos los servicios')}</option>
           {[...services].map(([label, count]) => (
             <option key={label} value={'Servicio: ' + label}>
-              {label} ({count})
+              {label === 'Sin servicio' ? t(label) : label} ({count})
             </option>
           ))}
         </select>

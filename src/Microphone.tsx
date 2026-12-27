@@ -1,3 +1,4 @@
+import { useLanguage } from './useLanguage'
 import { liveDictation } from './dictation'
 import { useEffect, useRef, useState } from 'react'
 import { Mic, Square } from 'lucide-react'
@@ -14,6 +15,7 @@ export function Microphone({
   onAudio: (file?: File, transcript?: string) => void
   disabled: boolean
 }) {
+  const { t } = useLanguage()
   const recorder = useRef<MediaRecorder | null>(null)
   const [state, setState] = useState<
     'idle' | 'asking' | 'recording' | 'finishing'
@@ -51,7 +53,7 @@ export function Microphone({
     if (
       hasFile &&
       !window.confirm(
-        '¿Reemplazar el audio seleccionado por una nueva grabación?',
+        t('¿Reemplazar el audio seleccionado por una nueva grabación?'),
       )
     )
       return
@@ -138,19 +140,19 @@ export function Microphone({
         }
       >
         {state === 'finishing' ? (
-          'Cancelar transcripción'
+          t('Cancelar transcripción')
         ) : state === 'recording' ? (
           <>
-            <Square /> Detener · {seconds} s
+            <Square /> {t('Detener ·')} {seconds} s
           </>
         ) : (
           <>
             <Mic />
             {state === 'asking'
-              ? 'Esperando permiso…'
+              ? t('Esperando permiso…')
               : hasFile
-                ? 'Volver a grabar'
-                : 'Grabar dictado'}
+                ? t('Volver a grabar')
+                : t('Grabar dictado')}
           </>
         )}
       </button>
@@ -158,14 +160,14 @@ export function Microphone({
       {state === 'recording' && live && (
         <p role="status">
           {partial
-            ? 'Avance provisional · ' + partial
-            : 'Dicta con pausas. El texto aparecerá por bloques.'}
+            ? t('Avance provisional · ') + partial
+            : t('Dicta con pausas. El texto aparecerá por bloques.')}
         </p>
       )}
       {state === 'finishing' && (
-        <p role="status">Completando la transcripción…</p>
+        <p role="status">{t('Completando la transcripción…')}</p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
     </div>
   )
 }

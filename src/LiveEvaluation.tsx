@@ -1,14 +1,29 @@
+import { useLanguage } from './useLanguage'
 import { device } from './device'
 import { useEffect, useRef, useState } from 'react'
 import { configured, gradio } from './gradio'
 import { kinds, reference, samples } from './samples'
 import { evaluate, type Kind } from './domain'
 
+type Score =
+  | string
+  | { seconds: number; metrics: ReturnType<typeof evaluate> }
+  | { code: string }
+
 export function LiveEvaluation({ ready }: { ready: boolean }) {
-  const [scores, setScores] = useState<Partial<Record<Kind, string>>>({})
+  const { t } = useLanguage()
+  const [scores, setScores] = useState<Partial<Record<Kind, Score>>>({})
   const [busy, setBusy] = useState(false)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
+  function describe(score?: Score) {
+    if (!score) return ''
+    if (typeof score === 'string') return t(score)
+    if ('code' in score) return t('Error del servicio') + ': ' + score.code
+    const { seconds, metrics: m } = score
+    const pending = m.unknown ? m.pending + '/' + m.unknown : t('No aplica')
+    return `${seconds} s · ${t('Exactas')}: ${m.exact}/${m.total}. ${t('Ambiguos pendientes')}: ${pending}.`
+  }
   async function run(kind: Kind) {
     const controller = new AbortController()
     request.current = controller
@@ -16,7 +31,7 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
     setBusy(true)
     const start = performance.now()
     setScores((prev) => ({ ...prev, [kind]: 'Procesando…' }))
-    let result: string
+    let result: Score
     try {
       const path = kind === 'audio' ? 'dictado.wav' : 'papeleta.png'
       const blob =
@@ -31,14 +46,17 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
       })
       signal.throwIfAborted()
       const m = evaluate(reference(kind), rows)
-      result = `${Math.round((performance.now() - start) / 1000)} s · Exactas: ${m.exact}/${m.total}. Ambiguos pendientes: ${m.unknown ? m.pending + '/' + m.unknown : 'no aplica'}.`
+      result = {
+        seconds: Math.round((performance.now() - start) / 1000),
+        metrics: m,
+      }
     } catch (error) {
       result = signal.aborted
         ? 'Medición cancelada.'
         : error instanceof Error && error.message === '409'
           ? 'El motor está ocupado. Espera a que termine la otra extracción.'
           : error instanceof Error && /^\d{3}$/.test(error.message)
-            ? 'Error del servicio: ' + error.message
+            ? { code: error.message }
             : 'No se pudo validar la respuesta. Sin medición.'
     }
     setScores((prev) => ({ ...prev, [kind]: result }))
@@ -47,23 +65,27 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
   const enabled = ready ? kinds : kinds.filter(configured)
   return (
     <>
-      <h2>Modelos en vivo</h2>
+      <h2>{t('Modelos en vivo')}</h2>
       <p>
         {ready
-          ? 'Cada prueba procesa el ejemplo desde cero en este equipo.'
+          ? t('Cada prueba procesa el ejemplo desde cero en este equipo.')
           : enabled.length
-            ? 'Cada prueba envía el ejemplo ficticio al servicio público configurado.'
-            : 'Sin mediciones verificadas. Los ejemplos locales no miden la precisión de los modelos.'}
+            ? t(
+                'Cada prueba envía el ejemplo ficticio al servicio público configurado.',
+              )
+            : t(
+                'Sin mediciones verificadas. Los ejemplos locales no miden la precisión de los modelos.',
+              )}
       </p>
       {enabled.map((kind) => (
         <div key={kind}>
           <button className="outline" disabled={busy} onClick={() => run(kind)}>
-            Medir · {samples[kind].label}
+            {t('Medir ·')} {t(samples[kind].label)}
           </button>
-          <p role="status">{scores[kind]}</p>
+          <p role="status">{describe(scores[kind])}</p>
           {busy && scores[kind] === 'Procesando…' && ready && (
             <button onClick={() => request.current?.abort()}>
-              Cancelar medición
+              {t('Cancelar medición')}
             </button>
           )}
         </div>
