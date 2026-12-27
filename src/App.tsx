@@ -88,6 +88,7 @@ function App() {
   const [today] = useState(() => new Date())
   const [ready, setReady] = useState(false)
   useEffect(() => {
+    if (!['localhost', '127.0.0.1'].includes(location.hostname)) return
     fetch('/api/local/status')
       .then((r) => r.json())
       .then((data) => setReady(data.ready === true))
