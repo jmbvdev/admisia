@@ -1,0 +1,176 @@
+import { peaks } from './wave'
+import { useRef, useState, useEffect } from 'react'
+import {
+  AudioLines,
+  StickyNote,
+  ScanLine,
+  Play,
+  Pause,
+  FileText,
+} from 'lucide-react'
+import { kinds, samples } from './samples'
+import { Capture } from './Capture'
+import type { Entry } from './Capture'
+
+const icons = { audio: AudioLines, slip: ScanLine, note: StickyNote }
+const clock = (s: number) => '0:' + String(Math.floor(s)).padStart(2, '0')
+function Player() {
+  const audio = useRef<HTMLAudioElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [time, setTime] = useState(0)
+  const [speed, setSpeed] = useState(1)
+  return (
+    <div className="player">
+      <audio
+        ref={audio}
+        src="/dictado.wav"
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
+      <button
+        className="play"
+        aria-label={playing ? 'Pausar' : 'Reproducir'}
+        onClick={() =>
+          playing ? audio.current?.pause() : audio.current?.play()
+        }
+      >
+        {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+      </button>
+      <div className="track">
+        <div className="wave">
+          {peaks.map((height, i) => (
+            <i
+              key={i}
+              style={{
+                height: Math.min(38, 5 + height),
+                opacity: i / 76 <= time / 38.745 ? 1 : 0.52,
+              }}
+            />
+          ))}
+          <input
+            aria-label="Posición del audio"
+            type="range"
+            min="0"
+            max="38.745"
+            step=".1"
+            value={time}
+            onChange={(e) => {
+              audio.current!.currentTime = +e.target.value
+              setTime(+e.target.value)
+            }}
+          />
+        </div>
+        <div className="between">
+          <span>{clock(time)}</span>
+          <span>0:39</span>
+        </div>
+      </div>
+      <button
+        aria-label="Velocidad de reproducción"
+        onClick={() => {
+          const rate = speed === 2 ? 1 : speed + 0.5
+          audio.current!.playbackRate = rate
+          setSpeed(rate)
+        }}
+      >
+        {speed}×
+      </button>
+    </div>
+  )
+}
+export function SourcePanel({
+  choose,
+  mode,
+  text,
+  highlight,
+  locked,
+  ...entry
+}: Entry & {
+  choose: (k: Entry['kind']) => void
+  mode: string
+  text: string
+  highlight: string
+  locked: boolean
+}) {
+  const { kind } = entry
+  const marker = useRef<HTMLElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  useEffect(() => {
+    if (!marker.current || !box.current) return
+    if (window.matchMedia('(min-width:881px)').matches) {
+      const panel = box.current.closest('aside')
+      if (!panel) return
+      const rect = marker.current.getBoundingClientRect()
+      const bounds = panel.getBoundingClientRect()
+      const bottom = Math.min(bounds.bottom, window.innerHeight - 90)
+      if (rect.bottom > bottom) panel.scrollTop += rect.bottom - bottom + 16
+      else if (rect.top < bounds.top)
+        panel.scrollTop += rect.top - bounds.top - 16
+    }
+  }, [highlight, expanded])
+  const start = highlight ? text.indexOf(highlight) : -1
+  const title =
+    kind === 'audio'
+      ? 'Transcripción'
+      : kind === 'note'
+        ? 'Nota original'
+        : 'Papeleta de cita'
+  return (
+    <aside className="card">
+      <h2>
+        <FileText />
+        Fuente de entrada
+      </h2>
+      <div className="tabs">
+        {kinds.map((k) => {
+          const Icon = icons[k]
+          return (
+            <button
+              key={k}
+              disabled={locked}
+              title={samples[k].action}
+              aria-label={samples[k].action}
+              aria-pressed={kind === k}
+              onClick={() => choose(k)}
+            >
+              <Icon />
+              {samples[k].label}
+            </button>
+          )
+        })}
+      </div>
+      <Capture {...entry} />
+      {text === samples.audio.text && !entry.input?.file && !locked && (
+        <Player />
+      )}
+      <h3 className="sourceTitle">{title}</h3>
+      <button
+        className="toggleSource"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? 'Ocultar' : 'Ver'} {title.toLowerCase()}
+      </button>
+      <div className={'sourceText ' + (expanded ? 'expanded' : '')}>
+        {kind === 'slip' && mode === 'Demo' && (
+          <img className="slip" src="/papeleta.png" alt={text} />
+        )}
+        {(kind !== 'slip' || mode !== 'Demo' || highlight) && (
+          <div ref={box} className="transcript">
+            {start < 0 ? (
+              text
+            ) : (
+              <>
+                {text.slice(0, start)}
+                <mark ref={marker}>{highlight}</mark>
+                {text.slice(start + highlight.length)}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </aside>
+  )
+}

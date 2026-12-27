@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><title>Admisia · Prueba de dictado</title
+  ><button>Iniciar prueba local</button>
+  <pre></pre>
+  <script type="module">
+    import { liveDictation } from './src/dictation.ts'
+    import { device } from './src/device.ts'
+    import { evaluate } from './src/domain.ts'
+    import { reference } from './src/samples.ts'
+    const out = document.querySelector('pre')
+    const log = (msg) => (out.textContent += msg + '\n')
+    document.querySelector('button').onclick = async () => {
+      document.querySelector('button').disabled = true
+      try {
+        const ctx = new AudioContext()
+        await ctx.resume()
+        const audio = await ctx.decodeAudioData(
+          await (await fetch('/dictado.wav')).arrayBuffer(),
+        )
+        const dest = ctx.createMediaStreamDestination()
+        const player = ctx.createBufferSource()
+        player.buffer = audio
+        player.connect(dest)
+        const stream = await liveDictation(dest.stream, (t) =>
+          log(((performance.now() - start) / 1000).toFixed(2) + ' ' + t),
+        )
+        const start = performance.now()
+        player.start()
+        await new Promise((done) => (player.onended = done))
+        const stop = performance.now()
+        log('Fin del audio ' + (stop - start) / 1000)
+        const text = await stream.finish()
+        log('Transcripción final ' + (performance.now() - stop) / 1000)
+        await ctx.close()
+        if (!text) throw Error('Sin texto')
+        const { rows } = await device.extract({ kind: 'note', text })
+        log('Espera ' + (performance.now() - stop) / 1000)
+        log(JSON.stringify(evaluate(reference('audio'), rows)))
+        log(JSON.stringify(rows))
+      } catch (e) {
+        log('Error ' + e.message)
+      }
+    }
+  </script>
+</html>
