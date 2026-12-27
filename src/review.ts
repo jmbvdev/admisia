@@ -1,6 +1,7 @@
+import type { Language } from './locale'
 import { z } from 'zod'
 import { complete, patient, type Patient, type Kind } from './domain'
-import { samples, demo } from './samples'
+import { sampleText, demo, kinds } from './samples'
 
 export type Filter =
   | 'Todos'
@@ -43,26 +44,49 @@ const session = z.object({
 })
 export type Draft = z.infer<typeof draftSchema>
 export const draftKey = 'admisia.drafts.1'
-export function example(kind: Kind): Draft {
-  const rows = demo(kind)
+export function example(kind: Kind, language: Language = 'es'): Draft {
+  const rows = demo(kind, language)
   return {
     rows,
     original: rows,
-    text: samples[kind].text,
+    text: sampleText(kind, language),
     mode: 'Demo',
     excluded: [],
     dirty: false,
   }
 }
-export function restore(): z.infer<typeof session> {
+export function localizeExamples(
+  value: z.infer<typeof session>,
+  language: Language,
+) {
+  const next = { ...value }
+  for (const kind of kinds) {
+    const draft = value[kind]
+    // Never replace edits, explicit selections, partial saves or live input.
+    if (
+      draft.mode !== 'Demo' ||
+      draft.dirty ||
+      draft.excluded.length ||
+      draft.text === sampleText(kind, language)
+    )
+      continue
+    const replacement = example(kind, language)
+    if (draft.rows.length === replacement.rows.length) next[kind] = replacement
+  }
+  return next
+}
+export function restore(language: Language = 'es'): z.infer<typeof session> {
   try {
-    return session.parse(JSON.parse(sessionStorage.getItem(draftKey) ?? 'null'))
+    return localizeExamples(
+      session.parse(JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')),
+      language,
+    )
   } catch {
     return {
       kind: 'audio',
-      audio: example('audio'),
-      note: example('note'),
-      slip: example('slip'),
+      audio: example('audio', language),
+      note: example('note', language),
+      slip: example('slip', language),
     }
   }
 }

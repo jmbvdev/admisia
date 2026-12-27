@@ -15,7 +15,7 @@ export function Microphone({
   onAudio: (file?: File, transcript?: string) => void
   disabled: boolean
 }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const recorder = useRef<MediaRecorder | null>(null)
   const [state, setState] = useState<
     'idle' | 'asking' | 'recording' | 'finishing'
@@ -69,9 +69,11 @@ export function Microphone({
       }
       setPartial('')
       if (live) {
-        session.current = await liveDictation(stream, setPartial).catch(
-          () => undefined,
-        )
+        session.current = await liveDictation(
+          stream,
+          setPartial,
+          language,
+        ).catch(() => undefined)
         if (!active.current) {
           session.current?.cancel()
           stream.getTracks().forEach((t) => t.stop())
@@ -100,7 +102,8 @@ export function Microphone({
         }
         const file = new File(
           chunks,
-          'dictado.' + (r.mimeType.includes('mp4') ? 'mp4' : 'webm'),
+          (language === 'en' ? 'dictation.' : 'dictado.') +
+            (r.mimeType.includes('mp4') ? 'mp4' : 'webm'),
           { type: r.mimeType },
         )
 

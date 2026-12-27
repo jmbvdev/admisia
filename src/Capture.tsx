@@ -2,7 +2,7 @@ import { useLanguage } from './useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Upload, LoaderCircle, X } from 'lucide-react'
 import { Microphone } from './Microphone'
-import { samples, local } from './samples'
+import { samplePath, sampleText, local } from './samples'
 import { configured, gradio } from './gradio'
 import { device } from './device'
 import type { Patient, Kind } from './domain'
@@ -75,7 +75,7 @@ export function Capture({
   input,
   setInput,
 }: Entry) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const request = useRef<AbortController | null>(null)
   const file = input?.file
   const note = input?.note ?? ''
@@ -117,7 +117,7 @@ export function Capture({
     try {
       let sourceFile = file
       if (example && kind !== 'note') {
-        const path = kind === 'audio' ? 'dictado.wav' : 'papeleta.png'
+        const path = samplePath(kind, language)
         const blob = await (await fetch('/' + path, { signal })).blob()
         sourceFile = new File([blob], path, { type: blob.type })
       }
@@ -127,11 +127,12 @@ export function Capture({
       const useDraft =
         ready && kind === 'audio' && !example && !!input?.transcript?.trim()
       const result = await extractor.extract({
+        language,
         kind: useDraft ? 'note' : kind,
         text: useDraft
           ? input!.transcript!
           : example
-            ? samples[kind].text
+            ? sampleText(kind, language)
             : note,
         file: sourceFile,
         signal,

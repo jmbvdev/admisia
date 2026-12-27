@@ -12,6 +12,7 @@ export const patient = z.strictObject({
 export type Patient = z.infer<typeof patient>
 export type Kind = 'audio' | 'slip' | 'note'
 export type Source = {
+  language?: Language
   kind: Kind
   text: string
   file?: File
@@ -28,23 +29,44 @@ export const labels = {
   department: 'Servicio',
   reason: 'Motivo',
 }
-function supportedDate(date: string, text: string) {
+function supportedDate(date: string, text: string, language: Language) {
   const [year, month, day] = date.split('-')
-  const monthName = new Intl.DateTimeFormat('es-ES', {
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(date))
+  const monthName = new Intl.DateTimeFormat(
+    language === 'es' ? 'es-ES' : 'en-GB',
+    {
+      month: 'long',
+      timeZone: 'UTC',
+    },
+  ).format(new Date(date))
   const numeric = '0?' + Number(day) + '[/-]0?' + Number(month) + '[/-]' + year
-  const written = '0?' + Number(day) + ' de ' + monthName + ' de ' + year
+  const d = '0?' + Number(day)
+  const ordinal = d + '(?:st|nd|rd|th)?'
+  const written =
+    language === 'en'
+      ? [
+          monthName + ' +' + ordinal + ',? +' + year,
+          ordinal + ' +(of +)?' + monthName + ',? +' + year,
+          ...(Number(day) > 12
+            ? ['0?' + Number(month) + '[/-]' + d + '[/-]' + year]
+            : []),
+        ].join('|')
+      : d + ' de ' + monthName + ' de ' + year
+  const unambiguous = language === 'es' || Number(day) > 12 || month === day
   return new RegExp(
-    '(?:^|[^0-9])(?:' + [date, numeric, written].join('|') + ')(?![0-9])',
+    '(?:^|[^0-9])(?:' +
+      [date, ...(unambiguous ? [numeric] : []), written].join('|') +
+      ')(?![0-9])',
     'i',
   ).test(text)
 }
-export function validate(data: unknown, text: string) {
+export function validate(
+  data: unknown,
+  text: string,
+  language: Language = 'es',
+) {
   const rows = z.array(patient).min(1).max(50).parse(data)
   for (const row of rows) {
-    if (row.date && !supportedDate(row.date, text)) row.date = null
+    if (row.date && !supportedDate(row.date, text, language)) row.date = null
     if (row.excerpt && !text.includes(row.excerpt))
       throw Error('Unsupported excerpt')
     if (row.name && !text.includes(row.name)) throw Error('Unsupported name')

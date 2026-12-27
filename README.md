@@ -2,7 +2,7 @@
 
 Bilingual administrative review demo built with React, TypeScript, Vite, Zod and the Gradio JS client. Use fictional data only. This portfolio prototype has no authentication, encryption or clinical workflow.
 
-The interface defaults to Spanish. Switch between ES and EN without leaving the current view. The browser remembers the preference locally. Dates, CSV headers and review statuses follow the interface language. Source material and patient data stay in their original language. The sample sources and local speech pipeline are designed for Spanish.
+The interface defaults to Spanish. Switch between ES and EN without leaving the current view. The browser remembers the preference locally. Dates, CSV headers and review statuses follow the interface language. Source material and patient data stay in their original language. ES and EN select separate fictional audio, appointment slips, notes and evaluation references. Edited drafts, partial saves and explicit row selections keep their original sources. Reset a pinned example to load it in the current language.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Open the URL Vite prints. No account, microphone, API token or inference service
 
 ## Two-minute walkthrough
 
-1. Play the Spanish audio. The WAV was synthesized offline with Windows Helena. The transcript was prepared manually with normalized dates. Compare Marta's correction from May 18 to May 15 with the proposed date. Javier has no known date.
+1. Play the Spanish audio. The WAV was synthesized offline with Windows Helena. The transcript was prepared manually with normalized dates. Compare Marta's correction from May 18 to May 15 with the proposed date. Javier has no known date. Switch to EN to play the English recording synthesized offline with Windows Zira. Alice Smith has a corrected date and James Wilson has no date.
 2. Use Tab to reach a pencil, Enter to edit and Escape to cancel. Review the selected rows, then explicitly confirm. A name is required. Other missing fields can remain pending after acknowledgment.
 3. In **Registros**, sort both ways, search for Javier and filter by Traumatología and Pendiente. The dashboard and UTF-8 CSV share the same filtered records. Unknown dates sort last. Confirmation means the reviewer saved the row. Completeness is tracked separately.
 4. Try the PNG slip and the note. For a custom note in fixture-only mode use one line per person, such as `Eva Sol | | Pediatría | Control`. Columns are name, ISO date, department and reason. Empty cells mean unknown. This parser does not interpret prose.
@@ -29,7 +29,7 @@ Confirmed records persist under `admisia.v1` in localStorage. Each source keeps 
 
 Run `npm run ai:setup` once from PowerShell 7 on a new machine. The installer uses curl, verifies SHA-256 digests and keeps about 6.4 GB of CPU assets plus optional NVIDIA archives and extracted libraries in the ignored `.local-ai` directory. Start `npm run dev -- --host 127.0.0.1` or run the preview server after building. Open the loopback URL. Reload after installation. No cloud account, API key or GPU is required.
 
-- Whisper Large V3 Turbo (Q5_0, whisper.cpp) receives mono WAV audio. Qwen3-4B-Instruct-2507 (Q4_K_M, llama.cpp) structures the Spanish transcript or pasted text.
+- Whisper Large V3 Turbo (Q5_0, whisper.cpp) receives mono WAV audio. Qwen3-4B-Instruct-2507 (Q4_K_M, llama.cpp) structures the transcript or pasted text. Local requests use the X-Admisia-Language header (es by default, or en) for live segments, uploaded audio, notes and image prompts. Select the language before recording. The switch is locked until capture or extraction finishes. Ambiguous English dates such as 05/06/2026 stay pending. Prefer ISO or a written month.
 - Qwen2.5-VL-3B-Instruct (Q4_K_M with F16 projector) reads the resized slip and returns both text and fields. Check the original because OCR can be wrong.
 - The Vite middleware runs one request at a time locally, launches a loopback model server with a random key and deletes temporary WAV files. Local mode uses no remote inference. This is a localhost development tool. Keep it off public interfaces.
 - Choose **Audio → Grabar dictado**. Grant microphone permission, stop, listen, then press **Extraer pacientes**. Use recordings under three minutes. Use **Papeleta** or **Nota** for the other inputs. Each source panel also offers **Procesar ejemplo con IA**. Processing may take several minutes on CPU.
@@ -52,6 +52,21 @@ One sequential localhost service run per configuration, excluding human review. 
 
 Open /stream-check.html on the development server and start the local check to replay the WAV in real time through a synthetic MediaStream. One run showed provisional words after 9.81 s, a final transcript 2.55 s after playback and validated rows 9.72 s after playback, with extraction triggered immediately. Physical microphone quality was not measured. The sample set is too small to establish general accuracy.
 
+### Bilingual local evaluation
+
+One sequential run from the Evaluation screen on the Windows laptop with an RTX 3050. Speech used CUDA, text used Vulkan and image processing fell back to the CPU. The model service could reuse a loaded model. Times are rounded to seconds and include loading where needed. Each input was processed before human edits, in the order shown.
+
+| Input | Exact known fields | Unknown dates left pending | Wall time |
+| --- | ---: | ---: | ---: |
+| English note | 7/7 | 1/1 | 3 s |
+| Spanish note | 7/7 | 1/1 | 3 s |
+| Spanish dictation | 11/11 | 1/1 | 14 s |
+| English dictation | 11/11 | 1/1 | 12 s |
+| English slip | 4/4 | N/A | 65 s |
+| Spanish slip | 4/4 | N/A | 41 s |
+
+These six fictional inputs measure extracted fields only. They do not measure verbatim speech accuracy or predict performance on other inputs. A separate browser check replayed both WAV files through a synthetic microphone stream to verify interim transcription, final review and extraction. No physical microphone was used.
+
 ### Historical CPU results
 
 One sequential browser run on the Windows development laptop, CPU inference, December 27, 2026. Each run started fresh model processes. Timings include preprocessing, inference and validation. No human edits were made.
@@ -68,11 +83,13 @@ This small sample covers six fictional patients. Two earlier evaluation attempts
 
 The default example buttons load deterministic fixtures. No working public inference endpoint was verified. The public Whisper candidate returned HTTP 500 for API metadata and no compatible Qwen ZeroGPU pair was verified. The local CPU implementation above was tested independently.
 
+For bilingual remote wrappers that accept a second positional language input (es or en), set VITE_GRADIO_LANGUAGE_INPUT=true. Otherwise the remote service determines language. This optional contract is unverified.
+
 Copy `.env.example` to `.env.local`, supply public Hugging Face Space IDs and named routes, then restart Vite. Verify the deployed model and contract yourself before enabling a Space. The client in `src/gradio.ts` expects these wrapper contracts, each with a single input and the first Gradio output as follows.
 
 | Space variable     | Model                  | Default route | Input → output                                    |
 | ------------------ | ---------------------- | ------------- | ------------------------------------------------- |
-| VITE_WHISPER_SPACE | Whisper Large V3 Turbo | /transcribe   | audio file → Spanish transcript string            |
+| VITE_WHISPER_SPACE | Whisper Large V3 Turbo | /transcribe   | audio file → transcript string            |
 | VITE_QWEN_SPACE    | Qwen3-4B-Instruct-2507 | /extract      | note or transcript string → JSON array of rows    |
 | VITE_VL_SPACE      | Qwen2.5-VL-3B-Instruct | /read_slip    | image file → JSON object containing text and rows |
 

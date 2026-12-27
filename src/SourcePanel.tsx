@@ -1,5 +1,6 @@
+import type { Language } from './locale'
 import { useLanguage } from './useLanguage'
-import { peaks } from './wave'
+import { peaks, englishPeaks } from './wave'
 import { useRef, useState, useEffect } from 'react'
 import {
   AudioLines,
@@ -9,13 +10,15 @@ import {
   Pause,
   FileText,
 } from 'lucide-react'
-import { kinds, samples } from './samples'
+import { kinds, samples, samplePath, sampleText } from './samples'
 import { Capture } from './Capture'
 import type { Entry } from './Capture'
 
 const icons = { audio: AudioLines, slip: ScanLine, note: StickyNote }
 const clock = (s: number) => '0:' + String(Math.floor(s)).padStart(2, '0')
-function Player() {
+function Player({ locale }: { locale: Language }) {
+  const waveform = locale === 'en' ? englishPeaks : peaks
+  const [duration, setDuration] = useState(0)
   const { t } = useLanguage()
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
@@ -25,7 +28,8 @@ function Player() {
     <div className="player">
       <audio
         ref={audio}
-        src="/dictado.wav"
+        src={'/' + samplePath('audio', locale)}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -41,12 +45,12 @@ function Player() {
       </button>
       <div className="track">
         <div className="wave">
-          {peaks.map((height, i) => (
+          {waveform.map((height, i) => (
             <i
               key={i}
               style={{
                 height: Math.min(38, 5 + height),
-                opacity: i / 76 <= time / 38.745 ? 1 : 0.52,
+                opacity: i / waveform.length <= time / duration ? 1 : 0.52,
               }}
             />
           ))}
@@ -54,7 +58,7 @@ function Player() {
             aria-label={t('Posición del audio')}
             type="range"
             min="0"
-            max="38.745"
+            max={duration}
             step=".1"
             value={time}
             onChange={(e) => {
@@ -65,7 +69,7 @@ function Player() {
         </div>
         <div className="between">
           <span>{clock(time)}</span>
-          <span>0:39</span>
+          <span>{clock(Math.round(duration))}</span>
         </div>
       </div>
       <button
@@ -97,6 +101,7 @@ export function SourcePanel({
 }) {
   const { t } = useLanguage()
   const { kind } = entry
+  const locale = text === sampleText(kind, 'en') ? 'en' : 'es'
   const marker = useRef<HTMLElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(false)
@@ -145,9 +150,10 @@ export function SourcePanel({
         })}
       </div>
       <Capture {...entry} />
-      {text === samples.audio.text && !entry.input?.file && !locked && (
-        <Player />
-      )}
+      {kind === 'audio' &&
+        text === sampleText('audio', locale) &&
+        !entry.input?.file &&
+        !locked && <Player key={locale} locale={locale} />}
       <h3 className="sourceTitle">{title}</h3>
       <button
         className="toggleSource"
@@ -158,7 +164,11 @@ export function SourcePanel({
       </button>
       <div className={'sourceText ' + (expanded ? 'expanded' : '')}>
         {kind === 'slip' && mode === 'Demo' && (
-          <img className="slip" src="/papeleta.png" alt={text} />
+          <img
+            className="slip"
+            src={'/' + samplePath('slip', locale)}
+            alt={text}
+          />
         )}
         {(kind !== 'slip' || mode !== 'Demo' || highlight) && (
           <div ref={box} className="transcript">

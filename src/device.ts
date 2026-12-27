@@ -1,3 +1,4 @@
+import type { Language } from './locale'
 import { encodeWave } from './waveform'
 import { validate, type Extractor } from './domain'
 import { z } from 'zod'
@@ -27,17 +28,23 @@ const output = z.object({
     z.object({ name: field, date: field, department: field, reason: field }),
   ),
 })
-export function normalize(value: unknown) {
+export function normalize(value: unknown, language: Language = 'es') {
   const { rows, text } = output.parse(value)
   return {
     text,
     rows: validate(
       rows.map((row) => {
         const name = row.name && text.includes(row.name) ? row.name : null
-        const start = name ? text.lastIndexOf(name) : -1
+        // Whisper can change capitalization between mentions. Keep offsets in the original text.
+        const start = name
+          ? text.toLowerCase().lastIndexOf(name.toLowerCase())
+          : -1
         const passage = text.slice(start, start + 160).split(/\n/)[0]
         const sentences = passage.split(/(?<=\.)\s+/)
-        const extra = /^(Es el |La fecha |Fecha )/i.test(sentences[1] ?? '')
+        const extra =
+          /^(Es el |La fecha |Fecha |The (?:correct )?date |Date |It is )/i.test(
+            sentences[1] ?? '',
+          )
         const excerpt =
           start < 0
             ? null
@@ -50,7 +57,11 @@ export function normalize(value: unknown) {
                 )
                 .trim() || null
         const date =
-          row.date?.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, '$3-$2-$1') ?? null
+          row.date?.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, (_, a, b, year) =>
+            language === 'en' && Number(b) > 12
+              ? year + '-' + a + '-' + b
+              : year + '-' + b + '-' + a,
+          ) ?? null
         return {
           ...row,
           date,
@@ -65,11 +76,12 @@ export function normalize(value: unknown) {
         }
       }),
       text,
+      language,
     ),
   }
 }
 export const device: Extractor = {
-  async extract({ kind, file, text, signal, onStage }) {
+  async extract({ kind, file, text, signal, onStage, language = 'es' }) {
     const body =
       kind === 'note'
         ? text
@@ -78,7 +90,11 @@ export const device: Extractor = {
           : await png(file!)
     const response = await fetch('/api/local/' + kind, {
       method: 'POST',
-      headers: { 'X-Admisia': 'local', Accept: 'application/x-ndjson' },
+      headers: {
+        'X-Admisia': 'local',
+        'X-Admisia-Language': language,
+        Accept: 'application/x-ndjson',
+      },
       signal,
       body,
     })
@@ -100,7 +116,7 @@ export const device: Extractor = {
         if (data.stage) onStage?.(data.stage)
         if (data.result) {
           onStage?.('validate')
-          return normalize(data.result)
+          return normalize(data.result, language)
         }
       }
     }
