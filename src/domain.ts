@@ -29,6 +29,11 @@ export const labels = {
   department: 'Servicio',
   reason: 'Motivo',
 }
+// Extraction and evidence checks must accept the same spoken date forms.
+export function spanishDatePattern(day: string, month: string, year: string) {
+  return day + '\\s+de\\s+' + month + '\\s+(?:del?\\s+)?' + year
+}
+
 function supportedDate(date: string, text: string, language: Language) {
   const [year, month, day] = date.split('-')
   const monthName = new Intl.DateTimeFormat(
@@ -50,7 +55,7 @@ function supportedDate(date: string, text: string, language: Language) {
             ? ['0?' + Number(month) + '[/-]' + d + '[/-]' + year]
             : []),
         ].join('|')
-      : d + ' de ' + monthName + ' de ' + year
+      : spanishDatePattern(d, monthName, year)
   const unambiguous = language === 'es' || Number(day) > 12 || month === day
   return new RegExp(
     '(?:^|[^0-9])(?:' +

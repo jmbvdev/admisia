@@ -318,6 +318,7 @@ function App() {
               key={kind + resetKey}
               {...{
                 kind,
+                rows,
                 text,
                 choose,
                 load,

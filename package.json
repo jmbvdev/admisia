@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "preview:web": "vite preview --mode web --host 127.0.0.1 --port 4398 --strictPort",
     "test": "vitest run",
     "ai:setup": "pwsh -NoProfile -File ./setup-ai.ps1"
   },

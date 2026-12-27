@@ -1,4 +1,4 @@
-import { validate, type Patient } from './domain'
+import { spanishDatePattern, validate, type Patient } from './domain'
 import type { Language } from './locale'
 
 // Only propose dates that can be traced to an explicit day, month and year.
@@ -29,7 +29,7 @@ function appointmentDate(text: string, language: Language) {
     const month = months.format(new Date(Date.UTC(2026, m - 1, 1)))
     const patterns =
       language === 'es'
-        ? ['(\\d{1,2}) de ' + month + ' de (\\d{4})']
+        ? [spanishDatePattern('(\\d{1,2})', month, '(\\d{4})')]
         : [
             month + ' (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})',
             '(\\d{1,2})(?:st|nd|rd|th)? (?:of )?' + month + ',? (\\d{4})',
@@ -52,24 +52,30 @@ const service =
 const capital = (s?: string) =>
   s?.trim() ? s.trim()[0].toUpperCase() + s.trim().slice(1) : null
 
+const appointmentPhrase =
+  /\b(?:tiene\s+(?:una\s+|su\s+)?cita|has\s+(?:an|a|the)\s+appointment)\b/i
+
 function patientName(line: string) {
   const prefix = line.replace(
     /^(?:(?:primero|después|luego|y por último|first|next|finally|lastly)[,: ]+)?(?:(?:paciente|nombre(?: del paciente)?|patient(?: name)?|name|cita para|appointment for|registrar a|register)[: ,]+)?/i,
     '',
   )
-  const name = prefix
+  const [subject, appointment] = prefix.split(appointmentPhrase, 2)
+  const name = subject
     .split(
       /[,;:\d|·]|\s[-–—]\s|\s(?:para|por|en|el|for|on|in|fecha|date|servicio|department|the correct date)\s/i,
     )[0]
     .split(service)[0]
     .trim()
   if (
-    /^(?:centro|hospital|clínica|consulta|servicio|motivo|fecha|reason|department|date|medical|outpatient|clinic|la fecha|the date)\b/i.test(
+    /^(?:centro|hospital|clínica|consulta|servicio|motivo|fecha|reason|department|date|medical|outpatient|clinic|la fecha|the date|el paciente|la paciente|the patient|hoy|mañana|él|ella|he|she|today|tomorrow)\b/i.test(
       name,
     )
   )
     return null
-  return /^[\p{L}'’-]+(?: [\p{L}'’-]+){1,5}$/u.test(name) ? name : null
+  // A single given name is useful when explicitly linked to an appointment.
+  if (appointment === undefined && !name.includes(' ')) return null
+  return /^[\p{L}'’-]+(?: [\p{L}'’-]+){0,5}$/u.test(name) ? name : null
 }
 
 function slipRow(text: string, language: Language): Patient {
@@ -136,6 +142,7 @@ function spokenRows(text: string, language: Language) {
     if (
       !dept &&
       !date &&
+      !appointmentPhrase.test(part) &&
       !/^(?:paciente|patient|nombre|name|cita para|appointment for)\b/i.test(
         part,
       )

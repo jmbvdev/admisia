@@ -31,5 +31,14 @@ function prepareBrowserRuntime() {
 
 export default defineConfig(({ mode }) => {
   if (mode !== 'test') prepareBrowserRuntime()
-  return { plugins: [react(), localAI], worker: { format: 'es' } }
+  return {
+    plugins: [react(), mode !== 'web' && localAI],
+    preview: {
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+      },
+    },
+    worker: { format: 'es' },
+  }
 })

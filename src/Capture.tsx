@@ -8,10 +8,11 @@ import { Microphone } from './Microphone'
 import { samplePath, sampleText, local } from './samples'
 import { configured, gradio } from './gradio'
 import { device } from './device'
-import type { Patient, Kind } from './domain'
+import { fields, labels, type Patient, type Kind } from './domain'
 
 type Input = { file?: File; note: string; transcript?: string }
 export type Entry = {
+  rows: Patient[]
   input?: Input
   setInput: (input: Input) => void
   kind: Kind
@@ -72,6 +73,7 @@ function Progress({ stage, cancel }: { stage: string; cancel: () => void }) {
   )
 }
 export function Capture({
+  rows,
   kind,
   ready,
   load,
@@ -187,6 +189,13 @@ export function Capture({
       }
     }
   }
+  const missing =
+    browser && stage === 'done'
+      ? fields.filter((key) => rows.some((row) => !row[key]))
+      : []
+  const empty =
+    missing.length === fields.length &&
+    rows.every((row) => fields.every((key) => !row[key]))
   return (
     <div className="captureBox">
       {remote && (
@@ -270,7 +279,7 @@ export function Capture({
         <p className="browserHint">
           {kind === 'audio'
             ? t(
-                'Prepara el modelo para ver antes las primeras palabras o graba directamente. Primera descarga de unos 100 MB.',
+                'Puedes grabar de inmediato. El audio se procesa aquí. Primera descarga de unos 100 MB.',
               )
             : t(
                 'Usa una foto nítida con texto impreso. La imagen se procesa en tu dispositivo.',
@@ -329,12 +338,32 @@ export function Capture({
           )}
         </>
       )}
-      {stage === 'done' && (
-        <p role="status">
-          {browser
-            ? t('Revisa el texto y los campos propuestos antes de confirmar.')
-            : t('Extracción lista para revisar.')}
+      {missing.length > 0 ? (
+        <p role="status" className="incomplete">
+          {empty ? (
+            t(
+              'No se reconoció ningún campo. Corrige el texto y vuelve a extraer o completa la fila a mano.',
+            )
+          ) : (
+            <>
+              {t('Campos por revisar')}:{' '}
+              {missing.map((key) => t(labels[key])).join(' · ')}.
+              {missing.includes('date') &&
+                ' ' +
+                  t(
+                    'Si hay fecha, comprueba el día, el mes y las cuatro cifras del año.',
+                  )}
+            </>
+          )}
         </p>
+      ) : (
+        stage === 'done' && (
+          <p role="status">
+            {browser
+              ? t('Revisa el texto y los campos propuestos antes de confirmar.')
+              : t('Extracción lista para revisar.')}
+          </p>
+        )
       )}
       {error && <p role="alert">{t(error)}</p>}
     </div>

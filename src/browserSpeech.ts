@@ -2,7 +2,7 @@ import type { Language } from './locale'
 import { audioSamples } from './device'
 import { liveDictation } from './dictation'
 
-// One engine per recording. Loading starts on explicit preparation or microphone permission.
+// One engine per recording. Idle preparation never requests access to the microphone.
 // Only one request runs at a time, so previews and final decoding share memory.
 export function speechEngine(
   language: Language,

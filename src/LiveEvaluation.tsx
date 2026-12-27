@@ -91,7 +91,7 @@ export function LiveEvaluation({ ready }: { ready: boolean }) {
                 'Cada prueba envía el ejemplo ficticio al servicio público configurado.',
               )
             : t(
-                'Voz y lectura de imágenes en el navegador con extracción por reglas. La primera prueba de voz descarga unos 100 MB.',
+                'Voz y lectura de imágenes en el navegador con extracción por reglas. La descarga inicial del modelo de voz es de unos 100 MB.',
               )}
       </p>
       {enabled.map((kind) => (
