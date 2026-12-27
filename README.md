@@ -1,4 +1,4 @@
-# Admisia
+# admisia.ai
 
 Spanish-language administrative review demo built with React, TypeScript, Vite, Zod and the Gradio JS client. Use fictional data only. This portfolio prototype has no authentication, encryption or clinical workflow.
 

@@ -20,10 +20,10 @@ export function About() {
     <div className="aboutLayout">
       <section className="card story" aria-labelledby="story-title">
         <img src="/favicon.svg" alt="" width="40" height="40" />
-        <h2 id="story-title">Por qué creé Admisia</h2>
+        <h2 id="story-title">Por qué creé admisia.ai</h2>
         <p>
           En mi trabajo en entornos médicos vi cuánto tiempo lleva rellenar
-          papeletas a mano, cita tras cita. Creé Admisia para que el médico
+          papeletas a mano, cita tras cita. Creé admisia.ai para que el médico
           pueda dedicar menos tiempo a copiar datos y más a atender a sus
           pacientes.
         </p>
@@ -36,7 +36,7 @@ export function About() {
           </ul>
         </figure>
         <p>
-          Admisia prepara un borrador por paciente con el nombre, la fecha,
+          admisia.ai prepara un borrador por paciente con el nombre, la fecha,
           el servicio y el motivo de la consulta. Si falta algún dato, lo marca
           como pendiente para que puedas revisarlo antes de confirmar la cita.
         </p>

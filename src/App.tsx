@@ -67,7 +67,7 @@ const pages = [
   {
     name: 'Acerca de',
     icon: Info,
-    title: 'Sobre Admisia',
+    title: 'Sobre admisia.ai',
   },
 ]
 function read() {
@@ -242,7 +242,7 @@ function App() {
         <div className="wrap bar">
           <div className="brand">
             <img src="/favicon.svg" alt="" />
-            Admisia
+            admisia.ai
           </div>
           <nav aria-label="Principal">
             {pages.map(({ name, icon: Icon }, i) => (
