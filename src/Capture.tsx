@@ -1,0 +1,270 @@
+import { useEffect, useRef, useState } from 'react'
+import { Upload, LoaderCircle, X } from 'lucide-react'
+import { Microphone } from './Microphone'
+import { samples, local } from './samples'
+import { configured, gradio } from './gradio'
+import { device } from './device'
+import type { Patient, Kind } from './domain'
+
+type Input = { file?: File; note: string; transcript?: string }
+export type Entry = {
+  input?: Input
+  setInput: (input: Input) => void
+  kind: Kind
+  ready: boolean
+  load: (text: string, rows: Patient[], mode: string) => void
+  setLocked: (value: boolean) => void
+  canReplace: () => Promise<boolean>
+}
+function Preview({ file, kind }: { file: File; kind: Kind }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const media = ref.current?.querySelector('audio,img')
+    const url = URL.createObjectURL(file)
+    if (media) media.setAttribute('src', url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return (
+    <div ref={ref} className="preview">
+      {kind === 'audio' ? (
+        <audio aria-label="Escuchar dictado" controls />
+      ) : (
+        <img src={undefined} alt="Papeleta seleccionada" />
+      )}
+    </div>
+  )
+}
+const steps: Record<string, string> = {
+  prepare: 'Preparando la fuente',
+  transcribe: 'Transcribiendo el audio',
+  extract: 'Extrayendo pacientes',
+  validate: 'Validando los campos',
+  done: 'Listo para revisar',
+}
+function Progress({ stage, cancel }: { stage: string; cancel: () => void }) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <div className="progress">
+      <div role="status">
+        <LoaderCircle />
+        {steps[stage]}…
+      </div>
+      <div className="between">
+        <span>{seconds} s</span>
+        <button type="button" onClick={cancel}>
+          <X />
+          Cancelar
+        </button>
+      </div>
+    </div>
+  )
+}
+export function Capture({
+  kind,
+  ready,
+  load,
+  setLocked,
+  canReplace,
+  input,
+  setInput,
+}: Entry) {
+  const request = useRef<AbortController | null>(null)
+  const file = input?.file
+  const note = input?.note ?? ''
+  function setFile(file?: File, transcript?: string) {
+    setInput({ note, file, transcript: transcript || undefined })
+  }
+  const [error, setError] = useState('')
+  const [recording, setRecording] = useState(false)
+  const [stage, setStage] = useState('')
+
+  const busy = !!stage && stage !== 'done'
+  const remote = !ready && configured(kind)
+  const enabled = ready || remote
+  useEffect(() => () => request.current?.abort(), [])
+  function record(value: boolean) {
+    setRecording(value)
+    setLocked(value)
+    setError('')
+    setStage('')
+  }
+  function cancel() {
+    request.current?.abort()
+    request.current = null
+    setLocked(false)
+    setStage('')
+    setError('Extracción cancelada. Puedes volver a intentarlo.')
+  }
+  async function run(example = false) {
+    if (!(await canReplace())) return
+    const controller = new AbortController()
+    request.current = controller
+    const { signal } = controller
+    function change(stage: string) {
+      if (!signal.aborted) setStage(stage)
+    }
+    setStage('prepare')
+    setLocked(true)
+    setError('')
+    try {
+      let sourceFile = file
+      if (example && kind !== 'note') {
+        const path = kind === 'audio' ? 'dictado.wav' : 'papeleta.png'
+        const blob = await (await fetch('/' + path, { signal })).blob()
+        sourceFile = new File([blob], path, { type: blob.type })
+      }
+      if (sourceFile && sourceFile.size > 25000000) throw Error('size')
+      const extractor = ready ? device : remote ? gradio : local
+      if (!ready) change('extract')
+      const useDraft =
+        ready && kind === 'audio' && !example && !!input?.transcript?.trim()
+      const result = await extractor.extract({
+        kind: useDraft ? 'note' : kind,
+        text: useDraft
+          ? input!.transcript!
+          : example
+            ? samples[kind].text
+            : note,
+        file: sourceFile,
+        signal,
+        onStage: change,
+      })
+      if (signal.aborted) return
+      load(
+        result.text,
+        result.rows,
+        ready ? 'IA local' : remote ? 'Gradio' : 'Reglas locales',
+      )
+      setStage('done')
+    } catch (e) {
+      if (signal.aborted) return
+      setStage('')
+      const code = e instanceof Error ? e.message : ''
+      setError(
+        code === '409'
+          ? 'El motor está ocupado. Espera a que termine la otra extracción.'
+          : code === 'duration' || code === 'size'
+            ? 'Usa un archivo de hasta 25 MB y un audio de menos de 3 minutos.'
+            : enabled
+              ? 'No se pudo validar la extracción. Prueba con una fuente más clara o breve.'
+              : 'Revisa el formato y la fecha. Deja en blanco los campos desconocidos.',
+      )
+    } finally {
+      if (!signal.aborted) {
+        request.current = null
+        setLocked(false)
+      }
+    }
+  }
+  return (
+    <div className="captureBox">
+      {remote && (
+        <p>
+          Al extraer enviarás el contenido a Hugging Face. Solo datos ficticios.
+        </p>
+      )}
+      {kind === 'note' ? (
+        <>
+          <label>
+            Nota administrativa
+            <textarea
+              disabled={busy}
+              value={note}
+              onChange={(e) => {
+                setInput({ note: e.target.value })
+                setStage('')
+              }}
+              maxLength={5000}
+              rows={3}
+              placeholder={
+                enabled
+                  ? 'Escribe o pega una nota ficticia…'
+                  : 'Eva Sol | | Pediatría | Control'
+              }
+            />
+          </label>
+          {!enabled && (
+            <p>Una cita por línea. Nombre | AAAA-MM-DD | servicio | motivo.</p>
+          )}
+        </>
+      ) : enabled ? (
+        <div className="inputs">
+          {kind === 'audio' && (
+            <Microphone
+              live={ready}
+              hasFile={!!file}
+              disabled={busy}
+              onAudio={setFile}
+              onRecording={record}
+            />
+          )}
+          <label className="upload">
+            <Upload />
+            {kind === 'audio' ? 'Subir audio' : 'Cargar papeleta'}
+            <input
+              type="file"
+              disabled={busy || recording}
+              accept={kind === 'audio' ? 'audio/*' : 'image/*'}
+              onChange={(e) => {
+                if (e.target.files?.[0]) {
+                  setFile(e.target.files[0])
+                  setStage('')
+                  setError('')
+                }
+                e.target.value = ''
+              }}
+            />
+          </label>
+        </div>
+      ) : (
+        <p>Usa el ejemplo o instala la IA local para procesar archivos.</p>
+      )}
+      {file && !recording && (
+        <>
+          <Preview file={file} kind={kind} />
+          {kind === 'audio' && input?.transcript !== undefined && (
+            <label>
+              Transcripción revisable
+              <textarea
+                disabled={busy}
+                rows={5}
+                value={input.transcript}
+                onChange={(e) => {
+                  setInput({ ...input, transcript: e.target.value })
+                  setStage('')
+                }}
+              />
+            </label>
+          )}
+          <p className="filename">{file.name}</p>
+        </>
+      )}
+      {busy ? (
+        <Progress stage={stage} cancel={cancel} />
+      ) : (
+        <>
+          {(file || kind === 'note') && (
+            <button
+              className="primary capture"
+              disabled={recording || (kind === 'note' && !note.trim())}
+              onClick={() => run()}
+            >
+              Extraer pacientes
+            </button>
+          )}
+          {enabled && !recording && (
+            <button className="sampleRun" onClick={() => run(true)}>
+              Procesar ejemplo con IA
+            </button>
+          )}
+        </>
+      )}
+      {stage === 'done' && <p role="status">Extracción lista para revisar.</p>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  )
+}
