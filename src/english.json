@@ -187,10 +187,14 @@
   "Usa una foto nítida con texto impreso. La imagen se procesa en tu dispositivo.": "Use a clear photo of printed text. Your device processes the image.",
   "Texto reconocido": "Recognized text",
   "Revisa el texto y los campos propuestos antes de confirmar.": "Check the text and proposed fields before confirming.",
-  "Voz y lectura de imágenes en el navegador con extracción por reglas. La primera prueba de voz descarga unos 100 MB.": "In-browser speech and image recognition with rule-based extraction. The first speech test downloads about 100 MB.",
-  "Prepara el modelo para ver antes las primeras palabras o graba directamente. Primera descarga de unos 100 MB.": "Prepare the model for a faster preview or record right away. Initial download is about 100 MB.",
+  "No se reconoció ningún campo. Corrige el texto y vuelve a extraer o completa la fila a mano.": "No fields recognized. Correct the text and extract again or fill in the row manually.",
+  "Campos por revisar": "Fields to review",
+  "Si hay fecha, comprueba el día, el mes y las cuatro cifras del año.": "If a date is given, check the day, month and four-digit year.",
+  "Voz y lectura de imágenes en el navegador con extracción por reglas. La descarga inicial del modelo de voz es de unos 100 MB.": "In-browser speech and image recognition with rule-based extraction. The initial speech model download is about 100 MB.",
+  "Puedes grabar de inmediato. El audio se procesa aquí. Primera descarga de unos 100 MB.": "You can record right away. Audio stays on this device. Initial download is about 100 MB.",
   "Grabación guardada en esta pestaña. Pulsa Transcribir para volver a intentarlo.": "Recording kept in this tab. Select Transcribe to try again.",
-  "Preparar dictado": "Prepare dictation",
+  "Preparación automática": "Automatic preparation",
+  "El modelo se cargará al grabar": "Model loads when you record",
   "Listo para dictar": "Ready to dictate",
   "Preparando dictado…": "Preparing dictation…"
 }

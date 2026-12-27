@@ -17,6 +17,76 @@ test.each(['es', 'en'] as const)(
   },
 )
 
+test('preserves a given name and evidence when speech corrupts the rest', () => {
+  const text = 'David tiene una cita el 12 de frero el 206 para otro motología'
+  expect(browserRows(text, 'audio', 'es')).toEqual([
+    {
+      name: 'David',
+      date: null,
+      department: null,
+      reason: null,
+      excerpt: text,
+    },
+  ])
+})
+
+test('reads the stated year even for a past appointment without a reason', () => {
+  const text =
+    'David tiene una cita el 26 de febrero del 2016 para traumatología'
+  expect(browserRows(text, 'audio', 'es')).toEqual([
+    {
+      name: 'David',
+      date: '2016-02-26',
+      department: 'Traumatología',
+      reason: null,
+      excerpt: text,
+    },
+  ])
+})
+
+test.each(['de 2026', 'del 2026', '2026'])(
+  'reads an explicit appointment in conversational Spanish with %s',
+  (year) => {
+    const text = `David tiene cita el 12 de febrero ${year} para Traumatología por control.`
+    expect(browserRows(text, 'audio', 'es')[0]).toMatchObject({
+      name: 'David',
+      date: '2026-02-12',
+      department: 'Traumatología',
+      reason: 'Control',
+    })
+  },
+)
+
+test('keeps names separate from appointment phrases in both languages', () => {
+  const text =
+    'Ana López tiene una cita el 12 de febrero del 206. David tiene una cita el 31 de febrero de 2026.'
+  expect(
+    browserRows(text, 'audio', 'es').map(({ name, date }) => [name, date]),
+  ).toEqual([
+    ['Ana López', null],
+    ['David', null],
+  ])
+  expect(
+    browserRows(
+      'David has an appointment on February 12, 2026.',
+      'audio',
+      'en',
+    )[0],
+  ).toMatchObject({ name: 'David', date: '2026-02-12' })
+})
+
+test.each([
+  'Tiene una cita',
+  'El paciente tiene cita',
+  'Mañana tiene una cita',
+])('does not infer a name from "%s"', (prefix) => {
+  const text = prefix + ' el 12 de febrero del 2026'
+  expect(browserRows(text, 'audio', 'es')[0]).toMatchObject({
+    name: null,
+    date: '2026-02-12',
+  })
+})
+
 test('reads labelled printed slips without inventing a missing reason', () => {
   const text = 'Paciente: Eva Flores\nServicio: Radiología\nFecha: 23/09/2027'
   expect(browserRows(text, 'slip', 'es')[0]).toMatchObject({

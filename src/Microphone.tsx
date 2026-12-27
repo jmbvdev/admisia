@@ -1,3 +1,4 @@
+import { scheduleSpeech } from './speechIdle'
 import { browserDictation, speechEngine } from './browserSpeech'
 import { useLanguage } from './useLanguage'
 import { liveDictation } from './dictation'
@@ -27,7 +28,9 @@ export function Microphone({
   const [error, setError] = useState('')
 
   const [partial, setPartial] = useState('')
-  const [warm, setWarm] = useState<'idle' | 'loading' | 'ready'>('idle')
+  const [warm, setWarm] = useState<'idle' | 'loading' | 'ready' | 'deferred'>(
+    'idle',
+  )
   const prepared = useRef<ReturnType<typeof speechEngine> | null>(null)
   const expiry = useRef<number | undefined>(undefined)
   function takePrepared() {
@@ -41,29 +44,30 @@ export function Microphone({
   useEffect(() => {
     if (!canPrepare) takePrepared()?.close()
   }, [canPrepare])
-  async function prepare() {
-    setError('')
-    setWarm('loading')
-    let engine: ReturnType<typeof speechEngine> | undefined
-    try {
-      engine = speechEngine(language, AbortSignal.timeout(600000))
-      prepared.current = engine
-      await engine.prepare()
-      if (prepared.current !== engine) return
-      setWarm('ready')
-      expiry.current = window.setTimeout(() => {
+  useEffect(() => {
+    if (!canPrepare || state !== 'idle' || prepared.current) return
+    async function prepare() {
+      let engine: ReturnType<typeof speechEngine> | undefined
+      setWarm('loading')
+      try {
+        engine = speechEngine(language, AbortSignal.timeout(900000))
+        prepared.current = engine
+        await engine.prepare()
+        // Recording may already own this worker, even while it is loading.
+        if (prepared.current !== engine) return
+        setWarm('ready')
+        expiry.current = window.setTimeout(() => {
+          takePrepared()?.close()
+          setWarm('deferred')
+        }, 300000)
+      } catch {
+        if (engine && prepared.current !== engine) return
         takePrepared()?.close()
-        setWarm('idle')
-      }, 90000)
-    } catch {
-      if (!active.current || (engine && prepared.current !== engine)) return
-      takePrepared()?.close()
-      setWarm('idle')
-      setError(
-        'No se pudo cargar el modelo de voz. Comprueba la conexión o usa una nota.',
-      )
+        setWarm('deferred')
+      }
     }
-  }
+    return scheduleSpeech(prepare, () => setWarm('deferred'))
+  }, [canPrepare, state, language])
   const session = useRef<
     { cancel: () => void; finish: (file: File) => Promise<string> } | undefined
   >(undefined)
@@ -225,12 +229,14 @@ export function Microphone({
       </div>
       {canPrepare && state === 'idle' && (
         <div className="prepareSpeech" role="status">
-          {warm === 'idle' ? (
-            <button type="button" onClick={prepare}>
-              {t('Preparar dictado')}
-            </button>
-          ) : (
-            t(warm === 'ready' ? 'Listo para dictar' : 'Preparando dictado…')
+          {t(
+            warm === 'ready'
+              ? 'Listo para dictar'
+              : warm === 'loading'
+                ? 'Preparando dictado…'
+                : warm === 'deferred'
+                  ? 'El modelo se cargará al grabar'
+                  : 'Preparación automática',
           )}
         </div>
       )}
