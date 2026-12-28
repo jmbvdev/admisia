@@ -118,7 +118,10 @@ export function selectRows(
 }
 export function csv(rows: Patient[], language: Language = 'es') {
   const quote = (s: string) =>
-    '"' + (/^[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"'
+    '"' +
+    (/^[\t\r\n]|^\s*[=+@-]/.test(s) ? "'" : '') +
+    s.replaceAll('"', '""') +
+    '"'
   return (
     '\uFEFF' +
     [
