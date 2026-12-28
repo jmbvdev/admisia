@@ -108,6 +108,17 @@ function slipRow(text: string, language: Language): Patient {
   }
 }
 
+function spokenReason(text: string, explicit = false) {
+  const reason = text
+    .split(/\s*[,;]?\s*\b(?:perd[oó]n|mejor dicho|sorry)\b/i, 1)[0]
+    .replace(/[,;:.!?\s]+$/, '')
+    .trim()
+  // An unrecognized specialty can be transcribed after "por". Leave it for review.
+  return !explicit && /^(?:(?:la|el)\s+)?[\p{L}]+log[ií]a$/iu.test(reason)
+    ? null
+    : capital(reason)
+}
+
 function spokenRows(text: string, language: Language) {
   const rows: Patient[] = []
   const parts = text.split(
@@ -148,8 +159,8 @@ function spokenRows(text: string, language: Language) {
       )
     ) {
       if (previous && !previous.reason && /^(?:por |for )/i.test(part))
-        previous.reason = capital(
-          part.replace(/^(?:por |for (?:an? )?)/i, '').replace(/[.!?]$/, ''),
+        previous.reason = spokenReason(
+          part.replace(/^(?:por |for (?:an? )?)/i, ''),
         )
       continue
     }
@@ -159,9 +170,15 @@ function spokenRows(text: string, language: Language) {
       : name
         ? part.slice(part.indexOf(name) + name.length)
         : part
-    const reason = rest.match(
-      /\b(?:por |motivo[: ]+|because of |for (?:an? )?|reason[: ]+)([^.;\n!?]+)/i,
-    )?.[1]
+    const reasonMatch = rest.match(
+      /\b(por |motivo[: ]+|because of |for (?:an? )?|reason[: ]+)([^.;\n!?]+)/i,
+    )
+    const reason = reasonMatch
+      ? spokenReason(
+          reasonMatch[2],
+          /^(?:motivo|reason)\b/i.test(reasonMatch[1]),
+        )
+      : null
     if (
       !name &&
       previous &&
@@ -171,14 +188,14 @@ function spokenRows(text: string, language: Language) {
     ) {
       previous.date ??= date
       previous.department ??= capital(dept)
-      previous.reason ??= capital(reason)
+      previous.reason ??= reason
       continue
     }
     rows.push({
       name,
       department: capital(dept),
       date,
-      reason: capital(reason),
+      reason,
       excerpt: part.slice(0, 240),
     })
   }

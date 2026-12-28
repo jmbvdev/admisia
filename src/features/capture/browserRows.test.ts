@@ -30,6 +30,31 @@ test('preserves a given name and evidence when speech corrupts the rest', () => 
   ])
 })
 
+test('keeps an unclear specialty and an interrupted date out of the reason', () => {
+  const text =
+    'Daniel tiene una cita del sábado por la motología, perdón, el viernes a las viernes 16 de 2016'
+  expect(browserRows(text, 'audio', 'es')).toEqual([
+    {
+      name: 'Daniel',
+      date: null,
+      department: null,
+      reason: null,
+      excerpt: text,
+    },
+  ])
+})
+
+test('keeps a clear reason separate from a spoken correction', () => {
+  const text =
+    'Eva Flores tiene una cita para Neurología por control, perdón, el viernes 16 de 2027.'
+  expect(browserRows(text, 'audio', 'es')[0]).toMatchObject({
+    name: 'Eva Flores',
+    date: null,
+    department: 'Neurología',
+    reason: 'Control',
+  })
+})
+
 test('reads the stated year even for a past appointment without a reason', () => {
   const text =
     'David tiene una cita el 26 de febrero del 2016 para traumatología'
