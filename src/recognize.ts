@@ -1,6 +1,7 @@
 import { speechEngine } from './browserSpeech'
 import { audioSamples, png } from './device'
 import type { Language } from './locale'
+import { untilAbort } from './untilAbort'
 
 export async function recognize(
   file: File,
@@ -12,7 +13,7 @@ export async function recognize(
   const timeout = AbortSignal.timeout(240000)
   const stop = AbortSignal.any([signal, timeout])
   if (kind === 'audio') {
-    const audio = await audioSamples(file)
+    const audio = await untilAbort(audioSamples(file), stop)
     stop.throwIfAborted()
     stage('speechModel')
     const engine = speechEngine(language, stop, stage)
@@ -24,29 +25,23 @@ export async function recognize(
   }
   stage('ocr')
   const { createWorker, OEM } = await import('tesseract.js')
-  const image = await png(file)
+  stop.throwIfAborted()
+  const image = await untilAbort(png(file), stop)
   stop.throwIfAborted()
   const path = location.origin + '/inference'
-  const worker = await createWorker(
-    language === 'es' ? 'spa' : 'eng',
-    OEM.LSTM_ONLY,
-    {
+  const worker = await untilAbort(
+    createWorker(language === 'es' ? 'spa' : 'eng', OEM.LSTM_ONLY, {
       workerPath: path + '/worker.min.js',
       workerBlobURL: false,
       corePath: path,
       langPath: path,
-    },
+    }),
+    stop,
+    (worker) => worker.terminate(),
   )
   try {
     stop.throwIfAborted()
-    const result = await Promise.race([
-      worker.recognize(image),
-      new Promise<never>((_, reject) => {
-        stop.addEventListener('abort', () => reject(stop.reason), {
-          once: true,
-        })
-      }),
-    ])
+    const result = await untilAbort(worker.recognize(image), stop)
     const text = result.data.text.trim()
     if (!text) throw Error('empty')
     return text

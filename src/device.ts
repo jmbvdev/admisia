@@ -11,12 +11,17 @@ export async function audioSamples(file: File) {
 }
 export async function png(file: File) {
   const image = await createImageBitmap(file)
-  const ratio = Math.min(1, 1200 / Math.max(image.width, image.height))
   const canvas = document.createElement('canvas')
-  canvas.width = image.width * ratio
-  canvas.height = image.height * ratio
-  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
-  image.close()
+  try {
+    const ratio = Math.min(1, 1200 / Math.max(image.width, image.height))
+    canvas.width = Math.max(1, Math.round(image.width * ratio))
+    canvas.height = Math.max(1, Math.round(image.height * ratio))
+    const context = canvas.getContext('2d')
+    if (!context) throw Error('image')
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  } finally {
+    image.close()
+  }
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(Error('image')))),
   )
@@ -103,23 +108,39 @@ export const device: Extractor = {
     const reader = response.body
       .pipeThrough(new TextDecoderStream())
       .getReader()
+    const frame = z.object({
+      error: z.union([z.string(), z.number()]).optional(),
+      stage: z.string().optional(),
+      result: z.unknown().optional(),
+    })
     let buffer = ''
-    while (true) {
-      const chunk = await reader.read()
-      if (chunk.done) break
-      buffer += chunk.value
-      const lines = buffer.split('\n')
-      buffer = lines.pop() ?? ''
-      for (const line of lines) {
-        const data = JSON.parse(line)
-        if (data.error) throw Error(String(data.error))
-        if (data.stage) onStage?.(data.stage)
-        if (data.result) {
-          onStage?.('validate')
-          return normalize(data.result, language)
+    try {
+      while (true) {
+        const chunk = await reader.read()
+        if (!chunk.done) buffer += chunk.value
+        const lines = buffer.split('\n')
+        buffer = chunk.done ? '' : (lines.pop() ?? '')
+        for (const line of lines) {
+          if (!line.trim()) continue
+          const data = frame.parse(JSON.parse(line))
+          if (data.error !== undefined) throw Error(String(data.error))
+          if (data.stage) onStage?.(data.stage)
+          if (data.result !== undefined) {
+            onStage?.('validate')
+            return normalize(data.result, language)
+          }
         }
+        if (chunk.done) break
+      }
+      throw Error('Incomplete response')
+    } finally {
+      try {
+        await reader.cancel()
+      } catch {
+        // The aborted response may already be closed.
+      } finally {
+        reader.releaseLock()
       }
     }
-    throw Error('Incomplete response')
   },
 }

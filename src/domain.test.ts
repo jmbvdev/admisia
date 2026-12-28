@@ -94,3 +94,11 @@ test('localizes dates and export metadata without changing patient data', () => 
   expect(csv(rows, 'en')).toContain('"Complete"')
   expect(csv(rows)).toContain('"Completo"')
 })
+
+test('neutralizes spreadsheet formulas after leading whitespace and control characters', () => {
+  const row = { ...rows[0], reason: '  =1+1', department: '\tExample' }
+  const exported = csv([row])
+  expect(exported).toContain('"\'  =1+1"')
+  expect(exported).toContain('"\'\tExample"')
+  expect(row.reason).toBe('  =1+1')
+})

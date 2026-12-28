@@ -126,7 +126,9 @@ export function Capture({
       let sourceFile = file
       if (example && kind !== 'note') {
         const path = samplePath(kind, language)
-        const blob = await (await fetch('/' + path, { signal })).blob()
+        const response = await fetch('/' + path, { signal })
+        if (!response.ok) throw Error('sample')
+        const blob = await response.blob()
         sourceFile = new File([blob], path, { type: blob.type })
       }
       if (sourceFile && sourceFile.size > 25000000) throw Error('size')
@@ -170,17 +172,23 @@ export function Capture({
       setStage('')
       const code = e instanceof Error ? e.message : ''
       setError(
-        code === '409'
-          ? 'El motor está ocupado. Espera a que termine la otra extracción.'
-          : code === 'duration' || code === 'size'
-            ? 'Usa un archivo de hasta 25 MB y un audio de menos de 3 minutos.'
-            : browser
-              ? code === 'speech'
-                ? 'No se pudo cargar el modelo de voz. Comprueba la conexión o usa una nota.'
-                : 'No se pudo leer la fuente. Prueba otra grabación o una foto más nítida.'
-              : enabled
-                ? 'No se pudo validar la extracción. Prueba con una fuente más clara o breve.'
-                : 'Revisa el formato y la fecha. Deja en blanco los campos desconocidos.',
+        e instanceof Error && e.name === 'TimeoutError'
+          ? 'La extracción tardó demasiado. Vuelve a intentarlo con una fuente más breve.'
+          : code === '413'
+            ? 'El archivo procesado supera el límite del motor local. Prueba con una imagen más pequeña.'
+            : code === 'sample'
+              ? 'No se pudo cargar el archivo de ejemplo. Vuelve a intentarlo.'
+              : code === '409'
+                ? 'El motor está ocupado. Espera a que termine la otra extracción.'
+                : code === 'duration' || code === 'size'
+                  ? 'Usa un archivo de hasta 25 MB y un audio de menos de 3 minutos.'
+                  : browser
+                    ? code === 'speech'
+                      ? 'No se pudo cargar el modelo de voz. Comprueba la conexión o usa una nota.'
+                      : 'No se pudo leer la fuente. Prueba otra grabación o una foto más nítida.'
+                    : enabled
+                      ? 'No se pudo validar la extracción. Prueba con una fuente más clara o breve.'
+                      : 'Revisa el formato y la fecha. Deja en blanco los campos desconocidos.',
       )
     } finally {
       if (!signal.aborted) {
