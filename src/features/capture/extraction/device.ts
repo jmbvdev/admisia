@@ -1,31 +1,9 @@
-import type { Language } from '../../locale'
-import { encodeWave } from './waveform'
-import { validate, type Extractor } from '../../domain'
+import type { Language } from '../../../shared/i18n/locale'
+import { encodeWave } from '../audio/waveform'
+import { validate, type Extractor } from '../../../domain/admissions'
 import { z } from 'zod'
-export async function audioSamples(file: File) {
-  const context = new OfflineAudioContext(1, 1, 16000)
-  const buffer = await context.decodeAudioData(await file.arrayBuffer())
-  if (buffer.duration > 180) throw Error('duration')
-  const data = buffer.getChannelData(0)
-  return data
-}
-export async function png(file: File) {
-  const image = await createImageBitmap(file)
-  const canvas = document.createElement('canvas')
-  try {
-    const ratio = Math.min(1, 1200 / Math.max(image.width, image.height))
-    canvas.width = Math.max(1, Math.round(image.width * ratio))
-    canvas.height = Math.max(1, Math.round(image.height * ratio))
-    const context = canvas.getContext('2d')
-    if (!context) throw Error('image')
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-  } finally {
-    image.close()
-  }
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error('image')))),
-  )
-}
+import { audioSamples } from '../audio/audioSamples'
+import { png } from './png'
 const field = z.string().trim().nullable()
 const output = z.object({
   text: z.string().min(1),

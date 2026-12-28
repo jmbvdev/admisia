@@ -1,4 +1,4 @@
-import { useLanguage } from './useLanguage'
+import { useLanguage } from '../shared/i18n/useLanguage'
 import {
   ArrowUpRight,
   BriefcaseBusiness,

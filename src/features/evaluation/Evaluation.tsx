@@ -1,6 +1,6 @@
-import { useLanguage } from '../../useLanguage'
-import { evaluate } from '../../domain'
-import { kinds, demo, reference, samples } from '../../samples'
+import { useLanguage } from '../../shared/i18n/useLanguage'
+import { evaluate } from '../../domain/scoring'
+import { kinds, demo, reference, samples } from '../../fixtures/samples'
 import { LiveEvaluation } from './LiveEvaluation'
 
 export default function Evaluation({ ready }: { ready: boolean }) {

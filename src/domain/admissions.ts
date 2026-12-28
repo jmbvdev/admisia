@@ -1,4 +1,4 @@
-import { translate, type Language } from './locale'
+import { translate, type Language } from '../shared/i18n/locale'
 import { z } from 'zod'
 
 const field = z.string().trim().min(1).max(240).nullable()
@@ -78,7 +78,6 @@ export function validate(
   }
   return rows
 }
-export const storageKey = 'admisia.v1'
 export const recordSchema = patient.extend({
   name: z.string().trim().min(1),
   id: z.string(),
@@ -96,63 +95,3 @@ export const formatDate = (date: string | null, language: Language = 'es') =>
         timeZone: 'UTC',
       }).format(new Date(date))
     : translate(language, 'Sin fecha')
-export function selectRows(
-  rows: Saved[],
-  query: string,
-  service: string,
-  state: string,
-  ascending: boolean,
-) {
-  return rows
-    .filter(
-      (r) =>
-        r.name.toLowerCase().includes(query.trim().toLowerCase()) &&
-        (!service || service === r.department) &&
-        (!state || status(r) === state),
-    )
-    .sort((a, b) =>
-      a.date && b.date
-        ? a.date.localeCompare(b.date) * (ascending ? 1 : -1)
-        : Number(!a.date) - Number(!b.date),
-    )
-}
-export function csv(rows: Patient[], language: Language = 'es') {
-  const quote = (s: string) =>
-    '"' +
-    (/^[\t\r\n]|^\s*[=+@-]/.test(s) ? "'" : '') +
-    s.replaceAll('"', '""') +
-    '"'
-  return (
-    '\uFEFF' +
-    [
-      [...fields.map((k) => labels[k]), 'Estado'].map((label) =>
-        translate(language, label),
-      ),
-      ...rows.map((r) => [
-        ...fields.map((k) => r[k] ?? ''),
-        translate(language, status(r)),
-      ]),
-    ]
-      .map((row) => row.map(quote).join(','))
-      .join('\r\n')
-  )
-}
-export function evaluate(expected: Patient[], actual: Patient[]) {
-  let exact = 0,
-    pending = 0,
-    unknown = 0
-  expected.forEach((row, i) =>
-    fields.forEach((k) => {
-      if (row[k] === null) {
-        unknown++
-        if (actual[i]?.[k] === null) pending++
-      } else if (row[k] === actual[i]?.[k]) exact++
-    }),
-  )
-  return {
-    exact,
-    total: Math.max(expected.length, actual.length) * 4 - unknown,
-    pending,
-    unknown,
-  }
-}

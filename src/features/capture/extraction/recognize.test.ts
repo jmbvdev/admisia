@@ -1,10 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { recognize } from './recognize'
-import { deferred } from '../../test/deferred'
+import { deferred } from '../../../tests/deferred'
 
 const createWorker = vi.hoisted(() => vi.fn())
 vi.mock('tesseract.js', () => ({ createWorker, OEM: { LSTM_ONLY: 1 } }))
-vi.mock('./device', () => ({ png: vi.fn(async () => new Blob(['fixture'])) }))
+vi.mock('./png', () => ({ png: vi.fn(async () => new Blob(['fixture'])) }))
 
 afterEach(() => {
   createWorker.mockReset()

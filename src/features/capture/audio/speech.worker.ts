@@ -5,7 +5,7 @@ import {
   StoppingCriteriaList,
   TextStreamer,
 } from '@huggingface/transformers'
-import type { Language } from '../../locale'
+import type { Language } from '../../../shared/i18n/locale'
 
 env.allowLocalModels = false
 if (env.backends.onnx.wasm) {

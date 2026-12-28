@@ -1,16 +1,16 @@
 import { Camera } from './Camera'
-import { recognize } from './recognize'
-import { browserRows } from './browserRows'
-import { readIdentityDocument } from './identityDocument'
-import { useLanguage } from '../../useLanguage'
+import { recognize } from './extraction/recognize'
+import { browserRows } from './extraction/browserRows'
+import { readIdentityDocument } from './extraction/identityDocument'
+import { useLanguage } from '../../shared/i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Upload, LoaderCircle, X } from 'lucide-react'
 import { Microphone } from './Microphone'
-import { samplePath, sampleText } from '../../samples'
-import { localNotes } from './localNotes'
-import { configured, gradio } from './gradio'
-import { device } from './device'
-import { fields, labels, type Patient, type Kind } from '../../domain'
+import { samplePath, sampleText } from '../../fixtures/samples'
+import { localNotes } from './extraction/localNotes'
+import { configured, gradio } from './extraction/gradio'
+import { device } from './extraction/device'
+import { fields, labels, type Patient, type Kind } from '../../domain/admissions'
 
 type Input = { file?: File; note: string; transcript?: string }
 export type Entry = {
@@ -113,7 +113,7 @@ export function Capture({
     setStage('')
     setError('Extracción cancelada. Puedes volver a intentarlo.')
   }
-  async function run(example = false) {
+  async function run({ example = false, readAgain = false } = {}) {
     if (!(await canReplace())) return
     const controller = new AbortController()
     request.current = controller
@@ -136,7 +136,7 @@ export function Capture({
       if (sourceFile && sourceFile.size > 25000000) throw Error('size')
       if (browser && sourceFile) {
         const text =
-          !example && input?.transcript !== undefined
+          !example && !readAgain && input?.transcript !== undefined
             ? input.transcript.trim()
             : await recognize(sourceFile, kind, language, signal, change)
         signal.throwIfAborted()
@@ -209,7 +209,7 @@ export function Capture({
       ? fields.filter((key) => rows.some((row) => !row[key]))
       : []
   const identity =
-    kind === 'slip' && stage === 'done' && input?.transcript
+    kind === 'slip' && input?.transcript
       ? readIdentityDocument(input.transcript)
       : null
   const empty =
@@ -325,23 +325,32 @@ export function Capture({
             </label>
           )}
           <p className="filename">{file.name}</p>
-          {identity && (
-            <p role="status" className="incomplete">
-              {identity.number ? (
-                <>
-                  {t('Número de documento leído:')} {identity.number}.{' '}
-                </>
-              ) : (
-                <>
-                  {t(
-                    'No se pudo leer el número de documento con claridad.',
-                  )}{' '}
-                </>
+          {identity && stage === 'done' && (
+            <div>
+              <p role="status" className="incomplete">
+                {identity.number ? (
+                  <>
+                    {t('Número de documento leído:')} {identity.number}.{' '}
+                    {t(
+                      'Verifica el documento. Sus fechas no se usan como fechas de cita.',
+                    )}
+                  </>
+                ) : (
+                  t(
+                    'No se pudo leer el número completo. Corrige el texto con el número y su letra, o vuelve a leer la imagen.',
+                  )
+                )}
+              </p>
+              {!identity.number && (
+                <button
+                  className="sampleRun"
+                  type="button"
+                  onClick={() => run({ readAgain: true })}
+                >
+                  {t('Volver a leer la imagen')}
+                </button>
               )}
-              {t(
-                'Verifica el documento. Sus fechas no se usan como fechas de cita.',
-              )}
-            </p>
+            </div>
           )}
         </>
       )}
@@ -365,11 +374,16 @@ export function Capture({
                 ? kind === 'audio'
                   ? t('Transcribir')
                   : t('Leer papeleta')
-                : t('Extraer pacientes')}
+                : identity
+                  ? t('Actualizar datos del documento')
+                  : t('Extraer pacientes')}
             </button>
           )}
           {enabled && !recording && !file && (
-            <button className="sampleRun" onClick={() => run(true)}>
+            <button
+              className="sampleRun"
+              onClick={() => run({ example: true })}
+            >
               {t('Procesar ejemplo con IA')}
             </button>
           )}

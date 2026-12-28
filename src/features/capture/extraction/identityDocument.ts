@@ -1,7 +1,9 @@
 const surnamesLabel = /\bAPELLIDOS?(?:\s*\/\s*COGNOMS?)?\b/i
 const givenNamesLabel = /\b(?:NOMBRES?(?:\s*\/\s*NOM)?|NOM)\b/i
-const identityLabel =
-  /\b(?:DNI|NIE|documento nacional de identidad|document d['’]identitat|emisi[oó]n|emissi[oó]|fecha de nacimiento|validez)\b/i
+const identityHeading =
+  /\b(?:documento nacional de identidad|document d['’]identitat)\b/i
+const documentDateLabel = /\b(?:emisi[oó]n|emissi[oó]|validez)\b/i
+const identityNumberLabel = /\b(?:DNI|NIE)\b/i
 const otherField =
   /\b(?:DNI|NIE|NOMBRES?|NOM|APELLIDOS?|COGNOMS?|NACIMIENTO|EMISI[OÓ]N|EMISSI[OÓ]|VALIDEZ|NACIONALIDAD|SEXO)\b|[=;|\d]/i
 
@@ -20,7 +22,14 @@ function readName(text: string, label: RegExp) {
 }
 
 export function readIdentityDocument(text: string) {
-  if (!identityLabel.test(text) || !givenNamesLabel.test(text)) return null
+  const hasNameLabel = givenNamesLabel.test(text)
+  const hasNumberLabel = identityNumberLabel.test(text)
+  if (
+    !identityHeading.test(text) &&
+    !(documentDateLabel.test(text) && (hasNameLabel || hasNumberLabel)) &&
+    !(hasNumberLabel && hasNameLabel && surnamesLabel.test(text))
+  )
+    return null
 
   const names = readName(text, givenNamesLabel)
   const surnames = readName(text, surnamesLabel)

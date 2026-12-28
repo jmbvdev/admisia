@@ -1,11 +1,12 @@
-import { recognize } from '../capture/recognize'
-import { browserRows } from '../capture/browserRows'
-import { useLanguage } from '../../useLanguage'
-import { device } from '../capture/device'
+import { recognize } from '../capture/extraction/recognize'
+import { browserRows } from '../capture/extraction/browserRows'
+import { useLanguage } from '../../shared/i18n/useLanguage'
+import { device } from '../capture/extraction/device'
 import { useEffect, useRef, useState } from 'react'
-import { configured, gradio } from '../capture/gradio'
-import { kinds, reference, samples, samplePath, sampleText } from '../../samples'
-import { evaluate, type Kind } from '../../domain'
+import { configured, gradio } from '../capture/extraction/gradio'
+import { kinds, reference, samples, samplePath, sampleText } from '../../fixtures/samples'
+import type { Kind } from '../../domain/admissions'
+import { evaluate } from '../../domain/scoring'
 
 type Score =
   | string

@@ -1,6 +1,7 @@
-import { speechEngine } from './browserSpeech'
-import { audioSamples, png } from './device'
-import type { Language } from '../../locale'
+import { speechEngine } from '../audio/browserSpeech'
+import { audioSamples } from '../audio/audioSamples'
+import { png } from './png'
+import type { Language } from '../../../shared/i18n/locale'
 import { untilAbort } from './untilAbort'
 
 export async function recognize(

@@ -1,8 +1,9 @@
-import { useLanguage } from '../../useLanguage'
+import { useLanguage } from '../../shared/i18n/useLanguage'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Download, Search } from 'lucide-react'
-import { csv, formatDate, selectRows, type Saved } from '../../domain'
-import { Badge } from '../../Badge'
+import { complete, formatDate, type Saved } from '../../domain/admissions'
+import { csv, selectRows } from './recordsModel'
+import { Badge } from '../../shared/ui/Badge'
 
 export function Records({ rows }: { rows: Saved[] }) {
   const { t, language } = useLanguage()
@@ -109,7 +110,7 @@ export function Records({ rows }: { rows: Saved[] }) {
                 <td data-label={t('Servicio')}>{r.department || '—'}</td>
                 <td data-label={t('Motivo')}>{r.reason || '—'}</td>
                 <td>
-                  <Badge row={r} saved />
+                  <Badge ready={complete(r)} saved />
                 </td>
               </tr>
             ))}

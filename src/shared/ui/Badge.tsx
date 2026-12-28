@@ -1,15 +1,14 @@
-import { useLanguage } from './useLanguage'
+import { useLanguage } from '../i18n/useLanguage'
 import { Clock3, CheckCircle2 } from 'lucide-react'
-import { complete, type Patient } from './domain'
 export function Badge({
-  row,
+  ready,
   saved = false,
 }: {
-  row: Patient
+  ready: boolean
   saved?: boolean
 }) {
   const { t } = useLanguage()
-  return complete(row) ? (
+  return ready ? (
     <span className="badge">
       <CheckCircle2 />
       {saved ? t('Completo') : t('Listo')}

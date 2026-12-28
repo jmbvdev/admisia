@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { example, restore, matches, evidence, type Filter } from './review'
-import { normalize } from '../capture/device'
-import { samples } from '../../samples'
+import { normalize } from '../capture/extraction/device'
+import { samples } from '../../fixtures/samples'
 
 afterEach(() => vi.unstubAllGlobals())
 test.each<[Filter, number]>([

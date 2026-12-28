@@ -6,19 +6,26 @@ Admisia turns a fictional administrative note, recording, or appointment slip in
 
 | Area | Responsibility |
 | --- | --- |
-| `src/App.tsx` | View navigation, current draft, row selection and saving confirmed records |
-| `src/features/capture` | Files, camera and microphone, browser OCR and speech, and adapters for optional local and remote inference |
+| `src/main.tsx`, `src/app/` | Bootstrapping, navigation, workspace state and shared stylesheet order |
+| `src/features/capture/` | Input controls with separate `audio/` and `extraction/` modules |
 | `src/features/review` | Draft restoration, source evidence, summary filters, and edit and confirmation dialogs |
 | `src/features/records` | Confirmed rows, filtering, sorting and CSV download |
 | `src/features/evaluation` | Fixture scoring and live measurements, loaded when the user opens Evaluation |
-| `src/domain.ts` | Shared schemas, date evidence, CSV formatting and scoring |
-| `inference.ts` | Optional loopback Vite middleware for local Windows inference |
+| `src/domain/` | Admission schemas, date evidence and fixture scoring |
+| `src/data/` | Browser storage adapters for drafts and confirmed records |
+| `src/shared/i18n/` | Spanish source strings, English dictionary and language preference |
+| `src/fixtures/`, `src/tests/` | Fictional examples and tests spanning multiple features |
+| `server/inference.ts` | Optional loopback Vite middleware for local Windows inference |
+
+The previous tree contained 48 tracked files in `src`, 16 directly at the root. The current tree contains 54 files and leaves only `main.tsx` at the root. The Node inference module lives outside `src`; only Vite imports it. App composition owns cross-feature state, features use domain rules and adapters, and domain code has no dependency on feature screens. Evaluation intentionally calls the capture adapters to measure the same extraction path.
+
+Spanish UI strings are translation keys. `shared/i18n/english.json` supplies English text through the language provider. Source text and patient-entered values stay in their original language.
 
 Capture returns source text and candidate rows. Review holds edited values alongside the original rows. Confirming a selection validates the records again, writes them to browser storage, then removes only the saved rows from the draft. The existing session and record storage keys are shared across releases. Draft JSON lives in session storage, confirmed records live in local storage, and the original file stays in memory. Users sharing a browser profile share that profile's confirmed records. The demo accepts fictional data only.
 
 ## Extraction and cancellation
 
-- **Static mode.** Notes with four pipe-delimited fields use local rules. OCR reads bundled language data. Browser speech runs in a worker and downloads pinned Whisper weights on first use. Both engines finish by passing recognized text through browser extraction rules.
+- **Static mode.** Conversational notes and notes with four pipe-delimited fields use local rules. OCR reads bundled language data. Browser speech runs in a worker and downloads pinned Whisper weights on first use. Both engines finish by passing recognized text through browser extraction rules. The identity-document preview keeps the document number in memory and separates document dates from appointment dates.
 - **Local Windows mode.** A loopback endpoint streams status and a structured response. The client reads split NDJSON frames, validates the result and releases the reader. Audio is decoded to mono PCM before it is sent to localhost.
 - **Optional public Spaces.** An explicitly configured audio flow can first send a recording for transcription, then send the transcript to the extraction Space. Cancelling stops the client from starting the next request and closes the connection. A remote request already accepted by a Space can continue on that service. Endpoint availability and quotas depend on each Space.
 
