@@ -192,8 +192,8 @@ select:has(option:checked:not(:first-child)) {
   overflow-wrap: anywhere;
 }
 .contact a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--primary);
+  background: #f1f6fa;
 }
 .contact svg {
   flex: none;

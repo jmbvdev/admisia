@@ -147,8 +147,6 @@ nav button,
   min-height: 38px;
   margin: 4px auto;
   color: #345785;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .progress {
   padding: 12px;
@@ -261,7 +259,7 @@ article.current {
   width: 100%;
 }
 .patient:hover {
-  text-decoration: underline;
+  color: #345785;
 }
 .grid small,
 .changed {

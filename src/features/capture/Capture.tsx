@@ -1,11 +1,13 @@
 import { Camera } from './Camera'
 import { recognize } from './recognize'
 import { browserRows } from './browserRows'
+import { readIdentityDocument } from './identityDocument'
 import { useLanguage } from '../../useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Upload, LoaderCircle, X } from 'lucide-react'
 import { Microphone } from './Microphone'
-import { samplePath, sampleText, local } from '../../samples'
+import { samplePath, sampleText } from '../../samples'
+import { localNotes } from './localNotes'
 import { configured, gradio } from './gradio'
 import { device } from './device'
 import { fields, labels, type Patient, type Kind } from '../../domain'
@@ -140,11 +142,16 @@ export function Capture({
         signal.throwIfAborted()
         if (!text) throw Error('empty')
         setInput({ note, file: sourceFile, transcript: text })
-        load(text, browserRows(text, kind, language), 'En el navegador')
+        const identity = kind === 'slip' ? readIdentityDocument(text) : null
+        load(
+          identity ? (identity.name ?? '') : text,
+          browserRows(text, kind, language),
+          'En el navegador',
+        )
         setStage('done')
         return
       }
-      const extractor = ready ? device : remote ? gradio : local
+      const extractor = ready ? device : remote ? gradio : localNotes
       if (!ready) change('extract')
       const useDraft =
         ready && kind === 'audio' && !example && !!input?.transcript?.trim()
@@ -201,6 +208,10 @@ export function Capture({
     browser && stage === 'done'
       ? fields.filter((key) => rows.some((row) => !row[key]))
       : []
+  const identity =
+    kind === 'slip' && stage === 'done' && input?.transcript
+      ? readIdentityDocument(input.transcript)
+      : null
   const empty =
     missing.length === fields.length &&
     rows.every((row) => fields.every((key) => !row[key]))
@@ -236,7 +247,7 @@ export function Capture({
           {!enabled && (
             <p>
               {t(
-                'Una cita por línea. Nombre | AAAA-MM-DD | servicio | motivo.',
+                'Escribe una cita por línea, en una frase o con el formato Nombre | AAAA-MM-DD | servicio | motivo.',
               )}
             </p>
           )}
@@ -314,6 +325,24 @@ export function Capture({
             </label>
           )}
           <p className="filename">{file.name}</p>
+          {identity && (
+            <p role="status" className="incomplete">
+              {identity.number ? (
+                <>
+                  {t('Número de documento leído:')} {identity.number}.{' '}
+                </>
+              ) : (
+                <>
+                  {t(
+                    'No se pudo leer el número de documento con claridad.',
+                  )}{' '}
+                </>
+              )}
+              {t(
+                'Verifica el documento. Sus fechas no se usan como fechas de cita.',
+              )}
+            </p>
+          )}
         </>
       )}
       {busy ? (
@@ -356,7 +385,8 @@ export function Capture({
             <>
               {t('Campos por revisar')}:{' '}
               {missing.map((key) => t(labels[key])).join(' · ')}.
-              {missing.includes('date') &&
+              {!identity &&
+                missing.includes('date') &&
                 ' ' +
                   t(
                     'Si hay fecha, comprueba el día, el mes y las cuatro cifras del año.',

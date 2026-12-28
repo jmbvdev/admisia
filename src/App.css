@@ -75,6 +75,7 @@ button:disabled {
   outline-offset: 3px;
 }
 .skipLink {
+  text-decoration: none;
   position: fixed;
   z-index: 20;
   inset: 12px auto auto 12px;
@@ -126,12 +127,10 @@ nav button {
   height: 100%;
   border-radius: 0;
   color: var(--muted);
-  border-bottom: 3px solid transparent;
-  padding: 3px 12px 0;
+  padding: 0 12px;
 }
 nav [aria-current] {
   color: var(--primary);
-  border-color: var(--primary);
 }
 .account {
   margin-left: auto;
