@@ -1,6 +1,6 @@
 import { Camera as CameraIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useLanguage } from '../../useLanguage'
+import { useLanguage } from '../../shared/i18n/useLanguage'
 
 export function Camera({
   disabled,

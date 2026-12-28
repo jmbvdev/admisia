@@ -1,5 +1,5 @@
-import type { Language } from '../../locale'
-import { audioSamples } from './device'
+import type { Language } from '../../../shared/i18n/locale'
+import { audioSamples } from './audioSamples'
 import { liveDictation } from './dictation'
 
 // One engine per recording. Idle preparation never requests access to the microphone.

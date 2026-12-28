@@ -1,5 +1,5 @@
-import type { Language } from './locale'
-import { validate, type Kind, type Patient } from './domain'
+import type { Language } from '../shared/i18n/locale'
+import { validate, type Kind, type Patient } from '../domain/admissions'
 
 export const samples = {
   audio: {

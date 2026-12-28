@@ -1,16 +1,15 @@
-import { LanguageSwitch } from './language'
-import { useLanguage } from './useLanguage'
+import { LanguageSwitch } from '../shared/i18n/language'
+import { useLanguage } from '../shared/i18n/useLanguage'
 import {
   restore,
   localizeExamples,
   example,
-  draftKey,
   evidence,
   matches,
   type Filter,
   type Draft,
-} from './features/review/review'
-import { Summary } from './features/review/Summary'
+} from '../features/review/review'
+import { Summary } from '../features/review/Summary'
 import { Cpu, Info, CalendarDays } from 'lucide-react'
 import { lazy, Suspense, useRef, useState, useEffect } from 'react'
 import {
@@ -21,35 +20,29 @@ import {
   RotateCcw,
   Sparkles,
   Check,
-  Pencil,
-  Quote,
   ShieldCheck,
   CheckCircle2,
   ArrowRight,
 } from 'lucide-react'
-import { SourcePanel } from './features/capture/SourcePanel'
-import { Records } from './features/records/Records'
-import { ReviewDialogs } from './features/review/ReviewDialogs'
+import { SourcePanel } from '../features/capture/SourcePanel'
+import { Records } from '../features/records/Records'
+import { ReviewDialogs } from '../features/review/ReviewDialogs'
 import { About } from './About'
 
 import {
   complete,
-  fields,
-  formatDate,
-  labels,
-  recordSchema,
-  storageKey,
   type Kind,
   type Patient,
   type Saved,
-} from './domain'
-import { Badge } from './Badge'
-import './App.css'
-import './dashboard.css'
-import './review.css'
-import './workspace.css'
+} from '../domain/admissions'
+import { appendRecords, readRecords, writeDraft } from '../data/storage'
+import { ReviewRow } from '../features/review/ReviewRow'
+import './styles/App.css'
+import './styles/dashboard.css'
+import './styles/review.css'
+import './styles/workspace.css'
 
-const Evaluation = lazy(() => import('./features/evaluation/Evaluation'))
+const Evaluation = lazy(() => import('../features/evaluation/Evaluation'))
 
 const pages = [
   {
@@ -75,16 +68,6 @@ const pages = [
     title: 'Sobre admisia.ai',
   },
 ]
-function read() {
-  try {
-    return recordSchema
-      .array()
-      .parse(JSON.parse(localStorage.getItem(storageKey) ?? '[]'))
-  } catch {
-    return null
-  }
-}
-
 function App() {
   const { t, language } = useLanguage()
   const [today] = useState(() => new Date())
@@ -131,7 +114,7 @@ function App() {
     const value = { ...session, kind: key, [key]: { ...session[key], ...next } }
     setSession(value)
     try {
-      sessionStorage.setItem(draftKey, JSON.stringify(value))
+      writeDraft(value)
       setUnsynced(false)
     } catch {
       setUnsynced(true)
@@ -200,7 +183,7 @@ function App() {
       clearView()
     }
   }
-  const [records, setRecords] = useState<Saved[] | null>(read)
+  const [records, setRecords] = useState<Saved[] | null>(readRecords)
   const [editing, setEditing] = useState(0)
   const [error, setError] = useState('')
   const [count, setCount] = useState(0)
@@ -208,21 +191,14 @@ function App() {
   const confirmation = useRef<HTMLDialogElement>(null)
   const pending = selected.filter((r) => !complete(r)).length
   function save() {
-    const latest = read()
-    if (!latest) {
-      setError(
-        'No se puede leer el almacenamiento local. No se han sobrescrito datos.',
-      )
-      return
-    }
     try {
-      const next = [
-        ...latest,
-        ...selected.map((r) =>
-          recordSchema.parse({ ...r, id: crypto.randomUUID() }),
-        ),
-      ]
-      localStorage.setItem(storageKey, JSON.stringify(next))
+      const next = appendRecords(selected)
+      if (!next) {
+        setError(
+          'No se puede leer el almacenamiento local. No se han sobrescrito datos.',
+        )
+        return
+      }
       setRecords(next)
       setCount(selected.length)
       const keep = (_: Patient, i: number) => !selected.includes(rows[i])
@@ -455,84 +431,30 @@ function App() {
                       </button>
                     </p>
                   )}
-                  {visible.map(({ r, i }) => {
-                    const changed = fields.filter(
-                      (k) => r[k] !== original[i][k],
-                    )
-                    const corrected =
-                      !!original[i].date &&
-                      /corrijo|rectifico|corrección|correction|correct date/i.test(
-                        evidence(text, original[i]),
-                      )
-                    return (
-                      <article
-                        key={i}
-                        className={active === i ? 'current' : ''}
-                        onClick={() => setActive(i)}
-                      >
-                        <div className="grid">
-                          <input
-                            type="checkbox"
-                            disabled={locked}
-                            aria-label={t('Seleccionar ') + (r.name || i + 1)}
-                            checked={!excluded.includes(i)}
-                            onChange={(e) =>
-                              setExcluded(
-                                e.target.checked
-                                  ? excluded.filter((x) => x !== i)
-                                  : [...excluded, i],
-                              )
-                            }
-                          />
-                          <button
-                            className="patient"
-                            aria-pressed={active === i}
-                            onClick={() => setActive(i)}
-                          >
-                            {r.name || t('Sin nombre')}
-                          </button>
-                          <span className={!r.date ? 'missing' : ''}>
-                            {formatDate(r.date, language)}
-                            {corrected && !changed.includes('date') && (
-                              <small>{t('Corregida')}</small>
-                            )}
-                          </span>
-                          <div className="service">
-                            {r.department || t('Sin servicio')}
-                            <em>{r.reason || t('Sin motivo')}</em>
-                          </div>
-                          <Badge row={r} />
-                          <button
-                            disabled={locked}
-                            className="edit"
-                            aria-label={t('Editar ') + (r.name || i + 1)}
-                            onClick={() => {
-                              setEditing(i)
-                              requestAnimationFrame(() =>
-                                editor.current?.showModal(),
-                              )
-                            }}
-                          >
-                            <Pencil />
-                          </button>
-                        </div>
-                        {changed.length > 0 && (
-                          <p className="changed">
-                            {t('Editado ·')}{' '}
-                            {changed.map((k) => t(labels[k])).join(', ')}
-                          </p>
-                        )}
-                        {r.excerpt && (
-                          <blockquote>
-                            <Quote />
-                            {active === i
-                              ? evidence(text, original[i])
-                              : r.excerpt}
-                          </blockquote>
-                        )}
-                      </article>
-                    )
-                  })}
+                  {visible.map(({ r, i }) => (
+                    <ReviewRow
+                      key={i}
+                      r={r}
+                      i={i}
+                      original={original[i]}
+                      text={text}
+                      active={active === i}
+                      selected={!excluded.includes(i)}
+                      locked={locked}
+                      onActivate={() => setActive(i)}
+                      onSelect={(checked) =>
+                        setExcluded(
+                          checked
+                            ? excluded.filter((index) => index !== i)
+                            : [...excluded, i],
+                        )
+                      }
+                      onEdit={() => {
+                        setEditing(i)
+                        requestAnimationFrame(() => editor.current?.showModal())
+                      }}
+                    />
+                  ))}
                   <footer className="actions">
                     <span aria-live="polite">
                       {selected.length}{' '}

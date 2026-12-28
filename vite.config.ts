@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { basename } from 'node:path'
-import { localAI } from './inference.ts'
+import { localAI } from './server/inference.ts'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 

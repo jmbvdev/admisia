@@ -1,14 +1,13 @@
 import { test, expect } from 'vitest'
 import {
-  csv,
   formatDate,
-  evaluate,
-  selectRows,
   validate,
   recordSchema,
-} from './domain'
-import { demo, reference, samples } from './samples'
-import { localNotes } from './features/capture/localNotes'
+} from '../domain/admissions'
+import { csv, selectRows } from '../features/records/recordsModel'
+import { evaluate } from '../domain/scoring'
+import { demo, reference, samples } from '../fixtures/samples'
+import { localNotes } from '../features/capture/extraction/localNotes'
 const rows = demo('audio').map((r, i) =>
   recordSchema.parse({ ...r, id: String(i) }),
 )

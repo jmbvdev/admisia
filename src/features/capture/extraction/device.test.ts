@@ -1,7 +1,8 @@
 import { afterEach, test, expect, vi } from 'vitest'
-import { device, normalize, png } from './device'
-import { evaluate } from '../../domain'
-import { reference } from '../../samples'
+import { device, normalize } from './device'
+import { png } from './png'
+import { evaluate } from '../../../domain/scoring'
+import { reference } from '../../../fixtures/samples'
 
 afterEach(() => vi.unstubAllGlobals())
 

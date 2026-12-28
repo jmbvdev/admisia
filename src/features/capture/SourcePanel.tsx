@@ -1,6 +1,6 @@
-import type { Language } from '../../locale'
-import { useLanguage } from '../../useLanguage'
-import { peaks, englishPeaks } from './wave'
+import type { Language } from '../../shared/i18n/locale'
+import { useLanguage } from '../../shared/i18n/useLanguage'
+import { peaks, englishPeaks } from './audio/wave'
 import { useRef, useState, useEffect } from 'react'
 import {
   AudioLines,
@@ -10,7 +10,7 @@ import {
   Pause,
   FileText,
 } from 'lucide-react'
-import { kinds, samples, samplePath, sampleText } from '../../samples'
+import { kinds, samples, samplePath, sampleText } from '../../fixtures/samples'
 import { Capture } from './Capture'
 import type { Entry } from './Capture'
 

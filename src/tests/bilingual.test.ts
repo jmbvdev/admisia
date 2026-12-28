@@ -1,9 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { demo, kinds, reference, sampleText, samplePath } from './samples'
-import { evaluate, validate } from './domain'
-import { normalize, device } from './features/capture/device'
-import { transcribeSegment } from './features/capture/dictation'
-import { example, localizeExamples, restore } from './features/review/review'
+import { demo, kinds, reference, sampleText, samplePath } from '../fixtures/samples'
+import { validate } from '../domain/admissions'
+import { evaluate } from '../domain/scoring'
+import { normalize, device } from '../features/capture/extraction/device'
+import { transcribeSegment } from '../features/capture/audio/dictation'
+import { example, localizeExamples, restore } from '../features/review/review'
 
 afterEach(() => vi.unstubAllGlobals())
 

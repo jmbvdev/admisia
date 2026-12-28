@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import { browserRows } from './browserRows'
 import { readIdentityDocument } from './identityDocument'
-import { sampleText, reference } from '../../samples'
-import { evaluate } from '../../domain'
+import { sampleText, reference } from '../../../fixtures/samples'
+import { evaluate } from '../../../domain/scoring'
 
 test.each(['es', 'en'] as const)(
   'extracts %s fields from the literal source without reading the fixture output',
@@ -144,6 +144,15 @@ test('reads labelled identity names without using document dates for appointment
 test('does not turn a clipped document number into an identifier', () => {
   const text = '000000000 = NOM Z ADA MARÍA = EMISIÓN 17 06 2023 17 06 2028'
   expect(readIdentityDocument(text)).toEqual({ name: null, number: null })
+  expect(browserRows(text, 'slip', 'es')[0]).toMatchObject({
+    name: null,
+    date: null,
+    excerpt: null,
+  })
+})
+
+test('does not infer an appointment date when the identity name labels are cut off', () => {
+  const text = 'DNI 00000000 T\nEMISIÓN 17/06/2023'
   expect(browserRows(text, 'slip', 'es')[0]).toMatchObject({
     name: null,
     date: null,

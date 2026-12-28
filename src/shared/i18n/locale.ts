@@ -12,6 +12,7 @@ export function readLanguage(): Language {
 }
 
 export function translate(language: Language, message: string) {
+  // Spanish UI copy doubles as the key. User-entered text stays as supplied.
   return language === 'en' && Object.hasOwn(english, message)
     ? english[message as keyof typeof english]
     : message

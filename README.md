@@ -125,7 +125,7 @@ The default example buttons load deterministic fixtures. No working public infer
 
 For bilingual remote wrappers that accept a second positional language input (es or en), set VITE_GRADIO_LANGUAGE_INPUT=true. Otherwise the remote service determines language. This optional contract is unverified.
 
-Copy `.env.example` to `.env.local`, supply public Hugging Face Space IDs and named routes, then restart Vite. Verify the deployed model and contract yourself before enabling a Space. The client in `src/features/capture/gradio.ts` expects these wrapper contracts, each with a single input and the first Gradio output as follows.
+Copy `.env.example` to `.env.local`, supply public Hugging Face Space IDs and named routes, then restart Vite. Verify the deployed model and contract yourself before enabling a Space. The client in `src/features/capture/extraction/gradio.ts` expects these wrapper contracts, each with a single input and the first Gradio output as follows.
 
 | Space variable     | Model                  | Default route | Input → output                                    |
 | ------------------ | ---------------------- | ------------- | ------------------------------------------------- |

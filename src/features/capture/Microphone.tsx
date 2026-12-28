@@ -1,7 +1,7 @@
-import { scheduleSpeech } from './speechIdle'
-import { browserDictation, speechEngine } from './browserSpeech'
-import { useLanguage } from '../../useLanguage'
-import { liveDictation } from './dictation'
+import { scheduleSpeech } from './audio/speechIdle'
+import { browserDictation, speechEngine } from './audio/browserSpeech'
+import { useLanguage } from '../../shared/i18n/useLanguage'
+import { liveDictation } from './audio/dictation'
 import { useEffect, useRef, useState } from 'react'
 import { Mic, Square } from 'lucide-react'
 export function Microphone({

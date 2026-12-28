@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import { Database } from 'lucide-react'
-import { complete, fields, labels, type Patient } from '../../domain'
-import { useLanguage } from '../../useLanguage'
+import { complete, fields, labels, type Patient } from '../../domain/admissions'
+import { useLanguage } from '../../shared/i18n/useLanguage'
 
 export function ReviewDialogs({
   editor,

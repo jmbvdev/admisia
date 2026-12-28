@@ -1,7 +1,8 @@
-import type { Language } from '../../locale'
+import type { Language } from '../../shared/i18n/locale'
 import { z } from 'zod'
-import { complete, patient, type Patient, type Kind } from '../../domain'
-import { sampleText, demo, kinds } from '../../samples'
+import { complete, patient, type Patient, type Kind } from '../../domain/admissions'
+import { readDraft } from '../../data/storage'
+import { sampleText, demo, kinds } from '../../fixtures/samples'
 
 export type Filter =
   | 'Todos'
@@ -43,7 +44,6 @@ const session = z.object({
   slip: draftSchema,
 })
 export type Draft = z.infer<typeof draftSchema>
-export const draftKey = 'admisia.drafts.1'
 export function example(kind: Kind, language: Language = 'es'): Draft {
   const rows = demo(kind, language)
   return {
@@ -78,7 +78,7 @@ export function localizeExamples(
 export function restore(language: Language = 'es'): z.infer<typeof session> {
   try {
     return localizeExamples(
-      session.parse(JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')),
+      session.parse(readDraft()),
       language,
     )
   } catch {

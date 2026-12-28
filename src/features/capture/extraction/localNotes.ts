@@ -1,5 +1,5 @@
-import { validate, type Extractor } from '../../domain'
-import { demo, sampleText } from '../../samples'
+import { validate, type Extractor } from '../../../domain/admissions'
+import { demo, sampleText } from '../../../fixtures/samples'
 import { browserNoteRows } from './browserRows'
 
 export const localNotes: Extractor = {
