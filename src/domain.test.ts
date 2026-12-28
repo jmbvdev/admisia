@@ -7,7 +7,8 @@ import {
   validate,
   recordSchema,
 } from './domain'
-import { demo, local, reference, samples } from './samples'
+import { demo, reference, samples } from './samples'
+import { localNotes } from './features/capture/localNotes'
 const rows = demo('audio').map((r, i) =>
   recordSchema.parse({ ...r, id: String(i) }),
 )
@@ -65,15 +66,28 @@ test('keeps extracted data separate from edits and penalizes guessing', () => {
 test('supports local structured notes and rejects malformed input', async () => {
   expect(
     (
-      await local.extract({
+      await localNotes.extract({
         kind: 'note',
         text: 'Eva Sol | | Pediatría | Control',
       })
     ).rows[0].date,
   ).toBeNull()
   await expect(
-    local.extract({ kind: 'note', text: 'No structured fields' }),
+    localNotes.extract({ kind: 'note', text: 'No structured fields' }),
   ).rejects.toThrow()
+})
+
+test('extracts an explicit appointment from a free-form administrative note', async () => {
+  const text =
+    'Registrar a Ada Prueba en Neurología el 11 de junio de 2027 por seguimiento.'
+  const result = await localNotes.extract({ kind: 'note', text })
+  expect(result.rows).toHaveLength(1)
+  expect(result.rows[0]).toMatchObject({
+    name: 'Ada Prueba',
+    date: '2027-06-11',
+    department: 'Neurología',
+    reason: 'Seguimiento',
+  })
 })
 test('leaves a valid but unsupported date pending', () => {
   const row = { ...demo('audio')[1], date: '2026-07-14' }

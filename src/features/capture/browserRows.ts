@@ -1,5 +1,6 @@
 import { spanishDatePattern, validate, type Patient } from '../../domain'
 import type { Language } from '../../locale'
+import { readIdentityDocument } from './identityDocument'
 
 // Only propose dates that can be traced to an explicit day, month and year.
 function appointmentDate(text: string, language: Language) {
@@ -207,6 +208,20 @@ export function browserRows(
   kind: 'audio' | 'slip',
   language: Language,
 ) {
+  if (kind === 'slip') {
+    const identity = readIdentityDocument(text)
+    if (identity) {
+      return [
+        {
+          name: identity.name,
+          department: null,
+          date: null,
+          reason: null,
+          excerpt: null,
+        },
+      ]
+    }
+  }
   const rows =
     kind === 'audio' ? spokenRows(text, language) : [slipRow(text, language)]
   // Unrecognized layouts still allow manual entry alongside the original source.
@@ -217,6 +232,19 @@ export function browserRows(
       reason: null,
       date: null,
       excerpt: null,
+    })
+  return validate(rows, text, language)
+}
+
+export function browserNoteRows(text: string, language: Language) {
+  const rows = text
+    .split(/\n+/)
+    .filter((line) => line.trim())
+    .flatMap((line) => {
+      const entries = spokenRows(line.trim(), language)
+      if (!entries.length || entries.some((row) => !row.name))
+        throw Error('Invalid format')
+      return entries
     })
   return validate(rows, text, language)
 }

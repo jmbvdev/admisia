@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { browserRows } from './browserRows'
+import { readIdentityDocument } from './identityDocument'
 import { sampleText, reference } from '../../samples'
 import { evaluate } from '../../domain'
 
@@ -119,6 +120,34 @@ test('reads labelled printed slips without inventing a missing reason', () => {
     department: 'Radiología',
     date: '2027-09-23',
     reason: null,
+  })
+})
+
+test('reads labelled identity names without using document dates for appointments', () => {
+  const text =
+    'DNI 00000000 T\nAPELLIDOS / COGNOMS PRUEBA FICTICIA\nNOMBRE / NOM ADA MARÍA\nEMISIÓN 17/06/2023'
+  expect(readIdentityDocument(text)).toEqual({
+    name: 'ADA MARÍA PRUEBA FICTICIA',
+    number: '00000000T',
+  })
+  expect(browserRows(text, 'slip', 'es')).toEqual([
+    {
+      name: 'ADA MARÍA PRUEBA FICTICIA',
+      date: null,
+      department: null,
+      reason: null,
+      excerpt: null,
+    },
+  ])
+})
+
+test('does not turn a clipped document number into an identifier', () => {
+  const text = '000000000 = NOM Z ADA MARÍA = EMISIÓN 17 06 2023 17 06 2028'
+  expect(readIdentityDocument(text)).toEqual({ name: null, number: null })
+  expect(browserRows(text, 'slip', 'es')[0]).toMatchObject({
+    name: null,
+    date: null,
+    excerpt: null,
   })
 })
 

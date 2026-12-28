@@ -1,5 +1,5 @@
 import type { Language } from './locale'
-import { validate, type Kind, type Patient, type Extractor } from './domain'
+import { validate, type Kind, type Patient } from './domain'
 
 export const samples = {
   audio: {
@@ -179,21 +179,4 @@ export function demo(kind: Kind, language: Language = 'es') {
     sampleText(kind, language),
     language,
   )
-}
-export const local: Extractor = {
-  async extract({ kind, text, language = 'es' }) {
-    if (text === sampleText(kind, language))
-      return { text, rows: demo(kind, language) }
-    if (kind !== 'note') throw Error('Missing endpoint')
-    const rows = text
-      .split('\n')
-      .filter((line) => line.trim())
-      .map((excerpt) => {
-        const parts = excerpt.split('|').map((s) => s.trim() || null)
-        if (parts.length !== 4) throw Error('Invalid format')
-        const [name, date, department, reason] = parts
-        return { name, date, department, reason, excerpt }
-      })
-    return { text, rows: validate(rows, text, language) }
-  },
 }
