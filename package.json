@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "preview:web": "vite preview --mode web --host 127.0.0.1 --port 4398 --strictPort",
     "test": "vitest run",
+    "test:e2e": "node scripts/smoke.mjs",
     "ai:setup": "pwsh -NoProfile -File ./setup-ai.ps1"
   },
   "dependencies": {
