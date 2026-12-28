@@ -1,5 +1,5 @@
-import { spanishDatePattern, validate, type Patient } from './domain'
-import type { Language } from './locale'
+import { spanishDatePattern, validate, type Patient } from '../../domain'
+import type { Language } from '../../locale'
 
 // Only propose dates that can be traced to an explicit day, month and year.
 function appointmentDate(text: string, language: Language) {

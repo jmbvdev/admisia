@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import { browserRows } from './browserRows'
-import { sampleText, reference } from './samples'
-import { evaluate } from './domain'
+import { sampleText, reference } from '../../samples'
+import { evaluate } from '../../domain'
 
 test.each(['es', 'en'] as const)(
   'extracts %s fields from the literal source without reading the fixture output',

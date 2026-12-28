@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { demo, kinds, reference, sampleText, samplePath } from './samples'
 import { evaluate, validate } from './domain'
-import { normalize, device } from './device'
-import { transcribeSegment } from './dictation'
-import { example, localizeExamples, restore } from './review'
+import { normalize, device } from './features/capture/device'
+import { transcribeSegment } from './features/capture/dictation'
+import { example, localizeExamples, restore } from './features/review/review'
 
 afterEach(() => vi.unstubAllGlobals())
 

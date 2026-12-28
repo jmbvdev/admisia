@@ -1,10 +1,8 @@
-import { useLanguage } from './useLanguage'
+import { useLanguage } from '../../useLanguage'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Download, Search } from 'lucide-react'
-import { csv, evaluate, formatDate, selectRows, type Saved } from './domain'
-import { kinds, demo, reference, samples } from './samples'
-import { Badge } from './Badge'
-import { LiveEvaluation } from './LiveEvaluation'
+import { csv, formatDate, selectRows, type Saved } from '../../domain'
+import { Badge } from '../../Badge'
 
 export function Records({ rows }: { rows: Saved[] }) {
   const { t, language } = useLanguage()
@@ -82,7 +80,12 @@ export function Records({ rows }: { rows: Saved[] }) {
           </div>
         ))}
       </div>
-      <div className="scroll">
+      <div
+        className="scroll"
+        role="region"
+        aria-label={t('Registros de admisión')}
+        tabIndex={0}
+      >
         <table>
           <thead>
             <tr>
@@ -120,54 +123,6 @@ export function Records({ rows }: { rows: Saved[] }) {
             : t('Confirma tu primera selección en Revisión.')}
         </p>
       )}
-    </section>
-  )
-}
-
-export function Evaluation({ ready }: { ready: boolean }) {
-  const { t, language } = useLanguage()
-  return (
-    <section className="card report">
-      <h2>{t('Ejemplos locales · Sin inferencia')}</h2>
-      <p>
-        {t(
-          'Se comparan el nombre, la fecha, el servicio y el motivo por orden de mención. Los campos ambiguos se cuentan aparte.',
-        )}
-      </p>
-      <div className="scroll">
-        <table className="evaluationTable">
-          <thead>
-            <tr>
-              <th scope="col">{t('Fuente')}</th>
-              <th scope="col" aria-label={t('Coincidencias exactas')}>
-                <span>{t('Coincidencias exactas')}</span>
-                <span className="compactLabel">{t('Aciertos')}</span>
-              </th>
-              <th scope="col" aria-label={t('Ambiguos pendientes')}>
-                <span>{t('Ambiguos pendientes')}</span>
-                <span className="compactLabel">{t('Pendientes')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {kinds.map((k) => {
-              const m = evaluate(reference(k, language), demo(k, language))
-              return (
-                <tr key={k}>
-                  <td>{t(samples[k].label)}</td>
-                  <td>
-                    {m.exact} / {m.total}
-                  </td>
-                  <td>
-                    {m.unknown ? m.pending + ' / ' + m.unknown : t('No aplica')}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-      <LiveEvaluation key={language} ready={ready} />
     </section>
   )
 }

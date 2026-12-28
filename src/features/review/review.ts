@@ -1,7 +1,7 @@
-import type { Language } from './locale'
+import type { Language } from '../../locale'
 import { z } from 'zod'
-import { complete, patient, type Patient, type Kind } from './domain'
-import { sampleText, demo, kinds } from './samples'
+import { complete, patient, type Patient, type Kind } from '../../domain'
+import { sampleText, demo, kinds } from '../../samples'
 
 export type Filter =
   | 'Todos'

@@ -1,4 +1,4 @@
-import type { Language } from './locale'
+import type { Language } from '../../locale'
 import { audioSamples } from './device'
 import { liveDictation } from './dictation'
 

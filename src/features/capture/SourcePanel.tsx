@@ -1,5 +1,5 @@
-import type { Language } from './locale'
-import { useLanguage } from './useLanguage'
+import type { Language } from '../../locale'
+import { useLanguage } from '../../useLanguage'
 import { peaks, englishPeaks } from './wave'
 import { useRef, useState, useEffect } from 'react'
 import {
@@ -10,7 +10,7 @@ import {
   Pause,
   FileText,
 } from 'lucide-react'
-import { kinds, samples, samplePath, sampleText } from './samples'
+import { kinds, samples, samplePath, sampleText } from '../../samples'
 import { Capture } from './Capture'
 import type { Entry } from './Capture'
 
@@ -139,11 +139,10 @@ export function SourcePanel({
               key={k}
               disabled={locked}
               title={t(samples[k].action)}
-              aria-label={t(samples[k].action)}
               aria-pressed={kind === k}
               onClick={() => choose(k)}
             >
-              <Icon />
+              <Icon aria-hidden="true" />
               {t(samples[k].label)}
             </button>
           )
