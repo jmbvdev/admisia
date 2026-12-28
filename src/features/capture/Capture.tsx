@@ -1,14 +1,14 @@
 import { Camera } from './Camera'
 import { recognize } from './recognize'
 import { browserRows } from './browserRows'
-import { useLanguage } from './useLanguage'
+import { useLanguage } from '../../useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Upload, LoaderCircle, X } from 'lucide-react'
 import { Microphone } from './Microphone'
-import { samplePath, sampleText, local } from './samples'
+import { samplePath, sampleText, local } from '../../samples'
 import { configured, gradio } from './gradio'
 import { device } from './device'
-import { fields, labels, type Patient, type Kind } from './domain'
+import { fields, labels, type Patient, type Kind } from '../../domain'
 
 type Input = { file?: File; note: string; transcript?: string }
 export type Entry = {

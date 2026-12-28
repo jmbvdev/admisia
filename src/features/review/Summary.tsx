@@ -1,6 +1,6 @@
-import { useLanguage } from './useLanguage'
+import { useLanguage } from '../../useLanguage'
 import { Users, ChartNoAxesColumn, ChartPie, TriangleAlert } from 'lucide-react'
-import { complete, type Patient } from './domain'
+import { complete, type Patient } from '../../domain'
 import type { Filter } from './review'
 export function Summary({
   rows,

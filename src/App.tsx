@@ -9,10 +9,10 @@ import {
   matches,
   type Filter,
   type Draft,
-} from './review'
-import { Summary } from './Summary'
+} from './features/review/review'
+import { Summary } from './features/review/Summary'
 import { Cpu, Info, CalendarDays } from 'lucide-react'
-import { useRef, useState, useEffect } from 'react'
+import { lazy, Suspense, useRef, useState, useEffect } from 'react'
 import {
   ClipboardCheck,
   Users,
@@ -25,11 +25,11 @@ import {
   Quote,
   ShieldCheck,
   CheckCircle2,
-  Database,
   ArrowRight,
 } from 'lucide-react'
-import { SourcePanel } from './SourcePanel'
-import { Records, Evaluation } from './Reports'
+import { SourcePanel } from './features/capture/SourcePanel'
+import { Records } from './features/records/Records'
+import { ReviewDialogs } from './features/review/ReviewDialogs'
 import { About } from './About'
 
 import {
@@ -48,6 +48,8 @@ import './App.css'
 import './dashboard.css'
 import './review.css'
 import './workspace.css'
+
+const Evaluation = lazy(() => import('./features/evaluation/Evaluation'))
 
 const pages = [
   {
@@ -89,12 +91,28 @@ function App() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     if (!['localhost', '127.0.0.1'].includes(location.hostname)) return
-    fetch('/api/local/status')
-      .then((r) => r.json())
-      .then((data) => setReady(data.ready === true))
-      .catch(() => setReady(false))
+    const request = new AbortController()
+    fetch('/api/local/status', { signal: request.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!request.signal.aborted) setReady(data?.ready === true)
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setReady(false)
+      })
+    return () => request.abort()
   }, [])
   const [page, setPage] = useState(0)
+  const pageHeading = useRef<HTMLHeadingElement>(null)
+  const reviewHeading = useRef<HTMLHeadingElement>(null)
+  function navigate(next: number) {
+    if (next === page) return
+    setPage(next)
+    window.scrollTo(0, 0)
+    requestAnimationFrame(() =>
+      pageHeading.current?.focus({ preventScroll: true }),
+    )
+  }
   const [session, setSession] = useState(() => restore(language))
   const [unsynced, setUnsynced] = useState(false)
   const [inputs, setInputs] = useState<
@@ -138,8 +156,9 @@ function App() {
     const input = inputs[kind]
     if (!draft.dirty && !(reset && (input?.note || input?.file)))
       return Promise.resolve(true)
+    const dialog = discard.current
+    if (!dialog || dialog.open) return Promise.resolve(false)
     return new Promise((resolve) => {
-      const dialog = discard.current!
       dialog.returnValue = ''
       dialog.addEventListener(
         'close',
@@ -219,6 +238,7 @@ function App() {
       setEditing(0)
       setError('')
       confirmation.current?.close()
+      requestAnimationFrame(() => reviewHeading.current?.focus())
     } catch {
       setError(
         'No se pudo guardar. Revisa los nombres y el almacenamiento local.',
@@ -228,6 +248,9 @@ function App() {
   const current = pages[page]
   return (
     <>
+      <a className="skipLink" href="#main-content">
+        {t('Saltar al contenido')}
+      </a>
       <dialog ref={discard} aria-labelledby="discardTitle">
         <form method="dialog">
           <h2 id="discardTitle">{t('¿Reemplazar este borrador?')}</h2>
@@ -255,10 +278,7 @@ function App() {
               <button
                 key={name}
                 disabled={locked}
-                onClick={() => {
-                  setPage(i)
-                  window.scrollTo(0, 0)
-                }}
+                onClick={() => navigate(i)}
                 aria-current={page === i ? 'page' : undefined}
               >
                 <Icon aria-hidden="true" />
@@ -280,10 +300,12 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main id="main-content" className="wrap" tabIndex={-1}>
         <div className="toolbar between">
           <div className="pageTitle">
-            <h1>{t(current.title)}</h1>
+            <h1 ref={pageHeading} tabIndex={-1}>
+              {t(current.title)}
+            </h1>
             {current.description && <p>{t(current.description)}</p>}
           </div>
           <div className="account">
@@ -339,7 +361,7 @@ function App() {
               aria-label={t('Revisión de pacientes')}
             >
               <div className="between top">
-                <h2>
+                <h2 ref={reviewHeading} tabIndex={-1}>
                   <Users />
                   {t('Pacientes')} <small>{visible.length}</small>
                 </h2>
@@ -364,7 +386,7 @@ function App() {
                 <div role="status" className="success">
                   <CheckCircle2 />
                   {t('Registros guardados:')} {count}
-                  <button disabled={locked} onClick={() => setPage(1)}>
+                  <button disabled={locked} onClick={() => navigate(1)}>
                     {t('Ver registros')} <ArrowRight />
                   </button>
                 </div>
@@ -486,7 +508,9 @@ function App() {
                             aria-label={t('Editar ') + (r.name || i + 1)}
                             onClick={() => {
                               setEditing(i)
-                              editor.current?.showModal()
+                              requestAnimationFrame(() =>
+                                editor.current?.showModal(),
+                              )
                             }}
                           >
                             <Pencil />
@@ -544,88 +568,22 @@ function App() {
                 </>
               )}
             </section>
-            <dialog
-              onClose={(e) => e.currentTarget.querySelector('form')?.reset()}
-              ref={editor}
-              aria-labelledby="editTitle"
-            >
-              <form
-                key={editing + JSON.stringify(rows[editing])}
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const data = new FormData(e.currentTarget)
-                  const next = { ...rows[editing] }
-                  for (const key of fields)
-                    next[key] = String(data.get(key)).trim() || null
-                  update({
-                    rows: rows.map((row, i) => (i === editing ? next : row)),
-                    dirty: true,
-                  })
-                  setFilter('Todos')
-                  setActive(editing)
-                  editor.current?.close()
-                }}
-              >
-                <h2 id="editTitle">{t('Editar registro')}</h2>
-                {fields.map((key) => (
-                  <label key={key}>
-                    {t(labels[key])}
-                    <input
-                      name={key}
-                      type={key === 'date' ? 'date' : 'text'}
-                      max={key === 'date' ? '9999-12-31' : undefined}
-                      maxLength={240}
-                      defaultValue={rows[editing]?.[key] ?? ''}
-                    />
-                  </label>
-                ))}
-                <p>{t('Deja en blanco los datos pendientes de confirmar.')}</p>
-                <footer>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      editor.current?.close()
-                      editor.current?.querySelector('form')?.reset()
-                    }}
-                  >
-                    {t('Cancelar')}
-                  </button>
-                  <button className="primary">{t('Aplicar cambios')}</button>
-                </footer>
-              </form>
-            </dialog>
-            <dialog ref={confirmation} aria-labelledby="saveTitle">
-              <h2 id="saveTitle">
-                <Database />
-                {t('Confirmar registros (')}
-                {selected.length})
-              </h2>
-              <p>
-                {t(
-                  'Se guardarán en este navegador. Solo se admiten datos ficticios.',
-                )}
-              </p>
-              {selected
-                .filter((r) => !complete(r))
-                .map((r, i) => (
-                  <p key={i} className="warning">
-                    {r.name} {t('· Pendiente:')}{' '}
-                    {fields
-                      .filter((k) => !r[k])
-                      .map((k) => t(labels[k]))
-                      .join(', ')}
-                  </p>
-                ))}
-              {error && <p role="alert">{t(error)}</p>}
-              <footer>
-                <button onClick={() => confirmation.current?.close()}>
-                  {t('Volver')}
-                </button>
-                <button className="primary" onClick={save}>
-                  {t('Confirmar y guardar')}
-                </button>
-              </footer>
-            </dialog>
+            <ReviewDialogs
+              editor={editor}
+              confirmation={confirmation}
+              row={rows[editing]}
+              selected={selected}
+              error={error}
+              applyChanges={(next) => {
+                update({
+                  rows: rows.map((row, i) => (i === editing ? next : row)),
+                  dirty: true,
+                })
+                setFilter('Todos')
+                setActive(editing)
+              }}
+              save={save}
+            />
           </div>
         ) : page === 1 ? (
           records ? (
@@ -634,7 +592,9 @@ function App() {
             <p role="alert">{t('No se pueden leer los registros locales.')}</p>
           )
         ) : page === 2 ? (
-          <Evaluation ready={ready} />
+          <Suspense fallback={<p role="status">{t('Cargando evaluación…')}</p>}>
+            <Evaluation ready={ready} />
+          </Suspense>
         ) : (
           <About />
         )}

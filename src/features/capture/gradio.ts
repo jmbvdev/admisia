@@ -1,6 +1,6 @@
-import type { Language } from './locale'
+import type { Language } from '../../locale'
 import { z } from 'zod'
-import { validate, type Extractor, type Kind } from './domain'
+import { validate, type Extractor, type Kind } from '../../domain'
 import { untilAbort } from './untilAbort'
 
 const env = import.meta.env

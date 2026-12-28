@@ -1,4 +1,4 @@
-import type { Language } from './locale'
+import type { Language } from '../../locale'
 import { encodeWave } from './waveform'
 
 const rate = 16000

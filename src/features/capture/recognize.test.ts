@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { recognize } from './recognize'
-import { deferred } from './test/deferred'
+import { deferred } from '../../test/deferred'
 
 const createWorker = vi.hoisted(() => vi.fn())
 vi.mock('tesseract.js', () => ({ createWorker, OEM: { LSTM_ONLY: 1 } }))

@@ -1,6 +1,6 @@
-import type { Language } from './locale'
+import type { Language } from '../../locale'
 import { encodeWave } from './waveform'
-import { validate, type Extractor } from './domain'
+import { validate, type Extractor } from '../../domain'
 import { z } from 'zod'
 export async function audioSamples(file: File) {
   const context = new OfflineAudioContext(1, 1, 16000)

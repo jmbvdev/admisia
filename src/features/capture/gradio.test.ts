@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { deferred } from './test/deferred'
+import { deferred } from '../../test/deferred'
 
 const connect = vi.hoisted(() => vi.fn())
 vi.mock('@gradio/client', () => ({

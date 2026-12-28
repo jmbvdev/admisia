@@ -15,6 +15,8 @@ npm run dev
 
 Open the URL Vite prints. No account, microphone, API token or inference service is required. Run `npm test`, `npm run lint` and `npm run build` for the domain tests, lint and TypeScript/production build. Use `npm run preview` to serve the build. To test browser processing even when the optional local AI server is installed, run `npm run build` followed by `npm run preview:web` and open http://127.0.0.1:4398/.
 
+See [Architecture and verification](docs/architecture.md) for the extraction path, storage boundaries, browser test setup and a technical walkthrough.
+
 ## Browser capture on static hosting
 
 Serve the build over HTTPS or localhost. No installation, account, API key or paid inference service is required. The examples work without speech weights. In browser mode, opening Audio can start a background download even when using a sample. Select ES or EN before recording. Use fictional data only.
@@ -123,7 +125,7 @@ The default example buttons load deterministic fixtures. No working public infer
 
 For bilingual remote wrappers that accept a second positional language input (es or en), set VITE_GRADIO_LANGUAGE_INPUT=true. Otherwise the remote service determines language. This optional contract is unverified.
 
-Copy `.env.example` to `.env.local`, supply public Hugging Face Space IDs and named routes, then restart Vite. Verify the deployed model and contract yourself before enabling a Space. The client in `src/gradio.ts` expects these wrapper contracts, each with a single input and the first Gradio output as follows.
+Copy `.env.example` to `.env.local`, supply public Hugging Face Space IDs and named routes, then restart Vite. Verify the deployed model and contract yourself before enabling a Space. The client in `src/features/capture/gradio.ts` expects these wrapper contracts, each with a single input and the first Gradio output as follows.
 
 | Space variable     | Model                  | Default route | Input → output                                    |
 | ------------------ | ---------------------- | ------------- | ------------------------------------------------- |

@@ -1,6 +1,6 @@
 import { speechEngine } from './browserSpeech'
 import { audioSamples, png } from './device'
-import type { Language } from './locale'
+import type { Language } from '../../locale'
 import { untilAbort } from './untilAbort'
 
 export async function recognize(

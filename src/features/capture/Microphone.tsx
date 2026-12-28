@@ -1,6 +1,6 @@
 import { scheduleSpeech } from './speechIdle'
 import { browserDictation, speechEngine } from './browserSpeech'
-import { useLanguage } from './useLanguage'
+import { useLanguage } from '../../useLanguage'
 import { liveDictation } from './dictation'
 import { useEffect, useRef, useState } from 'react'
 import { Mic, Square } from 'lucide-react'

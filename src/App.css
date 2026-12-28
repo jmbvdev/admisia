@@ -74,6 +74,24 @@ button:disabled {
   outline: 3px solid #3374ca;
   outline-offset: 3px;
 }
+.skipLink {
+  position: fixed;
+  z-index: 20;
+  inset: 12px auto auto 12px;
+  padding: 8px 12px;
+  color: var(--primary);
+  background: white;
+  border-radius: 6px;
+  transform: translateY(calc(-100% - 24px));
+}
+.skipLink:focus {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
 svg {
   width: 18px;
   height: 18px;

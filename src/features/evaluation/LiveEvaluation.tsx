@@ -1,11 +1,11 @@
-import { recognize } from './recognize'
-import { browserRows } from './browserRows'
-import { useLanguage } from './useLanguage'
-import { device } from './device'
+import { recognize } from '../capture/recognize'
+import { browserRows } from '../capture/browserRows'
+import { useLanguage } from '../../useLanguage'
+import { device } from '../capture/device'
 import { useEffect, useRef, useState } from 'react'
-import { configured, gradio } from './gradio'
-import { kinds, reference, samples, samplePath, sampleText } from './samples'
-import { evaluate, type Kind } from './domain'
+import { configured, gradio } from '../capture/gradio'
+import { kinds, reference, samples, samplePath, sampleText } from '../../samples'
+import { evaluate, type Kind } from '../../domain'
 
 type Score =
   | string
